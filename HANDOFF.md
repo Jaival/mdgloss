@@ -1,6 +1,6 @@
 # Handoff
 
-From v0.0.8 (21 Nov 2026) to the v0.1.0 alpha (13 Dec). Written 21 November 2026, at the start of sprint 9; updated 22 November, when all sprint 9 code had merged into `sprint-9`.
+From v0.0.8 (21 Nov 2026) to the v0.1.0 alpha (24–27 Dec). Written 21 November 2026, at the start of sprint 9; updated 22 November, when all sprint 9 code had merged into `sprint-9`; updated 14 December with the new alpha date.
 
 Every sprint uses the same flow: a `sprint-N` branch from `main`, one stacked PR per step (the first targets `sprint-N`, each later PR targets the one before it), merged bottom-up, then `sprint-N` → `main` in one PR and a `vX.Y.Z` tag. When merging a stack by hand: retarget the next PR to `sprint-N` first, then merge without `--delete-branch` (the repo deletes head branches itself; `--delete-branch` once closed the next PR instead of retargeting it).
 
@@ -21,7 +21,7 @@ The v0.0.8 release was checked: `latest.json` has 9 platform entries, each with 
 ## Waiting on people
 
 1. **First real update test.** An installed v0.0.7 should show "Restart to update to 0.0.8" and install it. `updates.ts` saves the check time before it checks (`localStorage` key `mdgloss.lastUpdateCheck`), so a v0.0.7 that already checked today waits up to a day. Then: the version reads 0.0.8, and deleting the open file shows the notice. Repeat on macOS if possible. If no button shows after a day, the check failed silently (no notice yet, see Updater UX below); start from the manifest URL, the asset URLs and the signatures in `latest.json`.
-2. **A friend runs the hand checks** on the installed build:
+2. **Jaival runs the hand checks**, from 24 December, on Windows and macOS:
    - Add a paragraph above a highlight in another editor and save: the highlight follows, scroll stays.
    - Edit a highlighted quote: it moves to "Text not found". Undo: it comes back.
    - Save from an editor that replaces the file (vim, some IDEs): the reader still reloads, with no deleted-file notice.
@@ -50,13 +50,15 @@ The plan is [docs/UI-PLAN.md](docs/UI-PLAN.md). Every step is built, reviewed an
 
 Step 9 (docs) went in with each step. Fonts (step 8) came in this sprint after all: an editor (mono) and an interface (sans) font in a new Settings dialog, all bundled; see DESIGN.md section 4.
 
-Left before 13 Dec:
+The 13 December date was missed. Decided 14 December: Jaival tests from 24 December, and bookmarks move to version 1.1 ([schedule](docs/SPEC.md#phase-2-complete-the-features-14-december-2026--31-january-2027)). Until then: demo documents, browser tests and tests for `useAnnotations.ts`, which need no hand testing.
+
+Left for the alpha:
 
 1. **Hand checks** above, on `bun tauri dev` or a build of `sprint-9`.
 2. **`sprint-9` → `main`** in one PR, then **tag v0.1.0**. It's a minor release, so check the `.msi` too ([RELEASING.md](docs/RELEASING.md#release-checklist)).
-3. **Mini-gate on 13 Dec**: `bun run gate mini <reading folder>...` ([how](docs/DOGFOODING.md#checking-the-gates)). Kept as is: week 7 had no use (reason in [DOGFOODING.md](docs/DOGFOODING.md#missed-days)), so it fails; the decision was to accept that, not move the gate.
+3. **Mini-gate** (was due 13 Dec, not run yet): `bun run gate mini <reading folder>...` ([how](docs/DOGFOODING.md#checking-the-gates)). Kept as is: week 7 had no use (reason in [DOGFOODING.md](docs/DOGFOODING.md#missed-days)), so it fails; the decision was to accept that, not move the gate.
 4. Write down the 10 most annoying problems in DOGFOODING.md.
-5. Open Dependabot PRs: [#52](https://github.com/Jaival/mdgloss/pull/52) and [#69](https://github.com/Jaival/mdgloss/pull/69) (bun), [#68](https://github.com/Jaival/mdgloss/pull/68) (cargo).
+5. After the tag, not before, so the updates stay out of the alpha: Dependabot PRs [#52](https://github.com/Jaival/mdgloss/pull/52) and [#87](https://github.com/Jaival/mdgloss/pull/87) (bun), [#86](https://github.com/Jaival/mdgloss/pull/86) (cargo).
 
 How sprint 9 was built, in case it helps next time: independent steps ran in parallel worktree threads (each kept its UI in new files and changed only its own block of `App.tsx`), then were rebased into one stack. Conflicts were only import lines and one union type.
 
@@ -68,8 +70,8 @@ How sprint 9 was built, in case it helps next time: independent steps ran in par
 - **Fonts** (#81): a saved non-default font shows IBM Plex Sans until it loads; a font that fails to load resets the saved choice. Removing the `:root` font defaults in `index.css` would break every font (Tailwind emits a self-referencing `--font-sans` in `@layer theme`).
 - **Outline** (#77): a short last section may never be marked as in view; the mark updates on scroll, not on image load or resize.
 - **The open file deleted on disk** keeps its last version with a notice, and new highlights are blocked. Existing ones can still be edited or deleted; those edits save to the sidecar of a file that is gone. On Linux, inotify may drop the watch on a deleted file, so a restored file isn't seen until reopened.
-- **Re-anchored offsets aren't saved.** Revisit with fuzzy matching (week 14), which needs `approximate` stored.
-- **Re-attaching an orphaned highlight** isn't built (week 14). The menu only deletes.
+- **Re-anchored offsets aren't saved.** Revisit with fuzzy matching (week 15), which needs `approximate` stored.
+- **Re-attaching an orphaned highlight** isn't built (week 15). The menu only deletes.
 - **Comment popover stays open across a reload** and can drift.
 - **A sidecar created elsewhere** before this app ever saved isn't picked up until the file is reopened.
 - Closed in sprint 9: orphans are easy to miss (#76), notes `Sheet` below ~900px (#79), no notes shortcut (#82), serif reading font (none; the reader follows the interface font, #81).
