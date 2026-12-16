@@ -52,13 +52,24 @@ Step 9 (docs) went in with each step. Fonts (step 8) came in this sprint after a
 
 The 13 December date was missed. Decided 14 December: Jaival tests from 24 December, and bookmarks move to version 1.1 ([schedule](docs/SPEC.md#phase-2-complete-the-features-14-december-2026--31-january-2027)). Until then: demo documents, browser tests and tests for `useAnnotations.ts`, which need no hand testing.
 
+### Week 11 (16 Dec): demo documents and browser tests
+
+Three stacked PRs on #88, for v0.1.0: [#91](https://github.com/Jaival/mdgloss/pull/91) `DemoFileSystem`, the `Platform` seam and the web demo build (`bun run dev:demo`); [#92](https://github.com/Jaival/mdgloss/pull/92) Playwright on Chromium, WebKit and Firefox in a new CI job; [#93](https://github.com/Jaival/mdgloss/pull/93) 17 tests for the save queue and sidecar watch in `useAnnotations.ts`. Merge bottom-up; if #88 merges first, retarget #91 to `sprint-9`.
+
+What the tests found:
+
+- **No bugs in the sprint 9 code.** The browser tests (open, select, highlight, comment, change colour, delete, reload) pass on all three engines, 60 of 60 runs with `--repeat-each=4`. The save-queue tests pass, and removing each guard in `useAnnotations.ts` once made a test fail, so they do check the guards.
+- **WebKit** (stand-in for the macOS webview) behaves like Chromium for selection, the toolbar, the comment popover and the margin. Not a substitute for the macOS release check: no native dialogs, fonts or the updater there.
+- **Not covered by any test, still hand checks:** what reaches the desktop only through Tauri (dialogs, `restore_open`, images, the asset protocol, live reload from a real watcher, the updater), and visual layout (margin cards, sepia, focus mode).
+- **App.tsx now goes through `platform/tauri.ts`** for every Tauri call. The calls are unchanged, but the hand checks on 24 Dec are the first desktop run of #91.
+
 Left for the alpha:
 
 1. **Hand checks** above, on `bun tauri dev` or a build of `sprint-9`.
 2. **`sprint-9` → `main`** in one PR, then **tag v0.1.0**. It's a minor release, so check the `.msi` too ([RELEASING.md](docs/RELEASING.md#release-checklist)).
 3. **Mini-gate** (was due 13 Dec, not run yet): `bun run gate mini <reading folder>...` ([how](docs/DOGFOODING.md#checking-the-gates)). Kept as is: week 7 had no use (reason in [DOGFOODING.md](docs/DOGFOODING.md#missed-days)), so it fails; the decision was to accept that, not move the gate.
 4. Write down the 10 most annoying problems in DOGFOODING.md.
-5. After the tag, not before, so the updates stay out of the alpha: Dependabot PRs [#52](https://github.com/Jaival/mdgloss/pull/52) and [#87](https://github.com/Jaival/mdgloss/pull/87) (bun), [#86](https://github.com/Jaival/mdgloss/pull/86) (cargo).
+5. After the tag, not before, so the updates stay out of the alpha: Dependabot PRs [#52](https://github.com/Jaival/mdgloss/pull/52) and [#90](https://github.com/Jaival/mdgloss/pull/90) (bun), [#89](https://github.com/Jaival/mdgloss/pull/89) (cargo).
 
 How sprint 9 was built, in case it helps next time: independent steps ran in parallel worktree threads (each kept its UI in new files and changed only its own block of `App.tsx`), then were rebased into one stack. Conflicts were only import lines and one union type.
 
@@ -74,6 +85,7 @@ How sprint 9 was built, in case it helps next time: independent steps ran in par
 - **Re-attaching an orphaned highlight** isn't built (week 15). The menu only deletes.
 - **Comment popover stays open across a reload** and can drift.
 - **A sidecar created elsewhere** before this app ever saved isn't picked up until the file is reopened.
+- **Web demo, for week 24–25:** GitHub Pages needs a Vite `base` for the repo path; the demo has no "reset samples" (clear site data does it); "Open file" says the demo opens its samples only. The production bundle is 850 kB (Vite warns above 500 kB); worth code-splitting before the demo goes public.
 - Closed in sprint 9: orphans are easy to miss (#76), notes `Sheet` below ~900px (#79), no notes shortcut (#82), serif reading font (none; the reader follows the interface font, #81).
 - Carried over: card quote shows raw markdown; popover focus after "Edit comment"; tooltip for an unreadable sidecar.
 
