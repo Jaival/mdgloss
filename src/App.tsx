@@ -7,10 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { appDataDir } from "@tauri-apps/api/path";
-import { open } from "@tauri-apps/plugin-dialog";
-import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { FileText, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isTextEntry } from "@/lib/keys";
@@ -37,7 +33,6 @@ import { CommentPopover, type Anchor } from "./annotations/CommentPopover";
 import { createHighlight, placeHighlights } from "./annotations/highlights";
 import { HighlightToolbar } from "./annotations/HighlightToolbar";
 import { NotesPanel } from "./annotations/NotesPanel";
-import { AppDataStore, LocalAnnotationStore, SidecarStore } from "./annotations/store";
 import type { HighlightColor } from "./annotations/types";
 import { useAnnotations } from "./annotations/useAnnotations";
 import { FileTree } from "./files/FileTree";
@@ -47,14 +42,13 @@ import { useReaderMode, type ReaderMode } from "./focus/mode";
 import { countWords } from "./focus/reading";
 import { reloadFile } from "./files/reload";
 import { affectsTree, loadMarkdownTree, type TreeNode } from "./files/tree";
-import { baseName, joinPath } from "./fs/path";
-import { TauriFileSystem } from "./fs/tauri";
+import { baseName } from "./fs/path";
 import { Header } from "./header/Header";
 import { MarginNotes } from "./margin/MarginNotes";
 import { countNotes, extractHeadings } from "./markdown/headings";
 import { classifyLink, resolveImage } from "./markdown/links";
 import { Markdown } from "./markdown/Markdown";
-import { imageSources } from "./markdown/pipeline";
+import type { LastOpen, Platform } from "./platform/types";
 import { CommandPalette } from "./palette/CommandPalette";
 import type { CommandId } from "./palette/items";
 import { toSourceSelection, type SourceSelection } from "./selection/sourceSelection";
@@ -66,26 +60,12 @@ import { useTheme, type ThemeSetting } from "./theme";
 import { useUpdate } from "./updates";
 import "./markdown/markdown.css";
 
-const fs = new TauriFileSystem();
-
-/** Annotations in each file's .mdgloss sidecar, or the app's data folder when that can't be written. */
-const annotationStore = new LocalAnnotationStore(
-  new SidecarStore(fs, (document) => invoke("allow_sidecar", { document })),
-  new AppDataStore(fs, async () => joinPath(await appDataDir(), "annotations")),
-);
-
 interface Workspace {
   /** Folder name, or the file name when a single file is open. */
   title: string;
   /** The opened folder; null when a single file is open. */
   root: string | null;
   tree: TreeNode[];
-}
-
-/** What was open when the app last closed (see restore_open in lib.rs). */
-interface LastOpen {
-  folder: string | null;
-  file: string | null;
 }
 
 /** What the floating highlight toolbar or the comment popover is acting on. */
@@ -100,43 +80,9 @@ interface OpenDocument {
   embeds: Map<string, string>;
 }
 
-/** The renderer URL-encodes srcs ("a%20b.png"); the vault search needs the file name. */
-function decodeEmbed(src: string): string {
-  try {
-    return decodeURIComponent(src);
-  } catch {
-    return src;
-  }
-}
-
-/**
- * Opening a single file only lets the asset protocol load that file, so grant the
- * images it links to before rendering, and find the files behind its Obsidian
- * embeds. A failure only costs images, not the document.
- */
-async function allowImages(docPath: string, content: string): Promise<Map<string, string>> {
-  const { paths, embeds } = imageSources(content);
-  const images = paths
-    .map((src) => resolveImage(docPath, src))
-    .filter((image) => image.type === "file")
-    .map((image) => image.url);
-  if (images.length === 0 && embeds.length === 0) return new Map();
-  try {
-    const found = await invoke<(string | null)[]>("allow_document_images", {
-      document: docPath,
-      images,
-      embeds: embeds.map(decodeEmbed),
-    });
-    return new Map(
-      embeds.flatMap((src, i) => (found[i] ? [[src, found[i]] as [string, string]] : [])),
-    );
-  } catch (e) {
-    console.error(`Could not allow images for ${docPath}`, e);
-    return new Map();
-  }
-}
-
-function App() {
+/** `platform` is fixed for the app's lifetime: the desktop app or the web demo. */
+function App({ platform }: { platform: Platform }) {
+  const { fs, annotationStore, allowImages } = platform;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [doc, setDoc] = useState<OpenDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +91,7 @@ function App() {
   const { mode, setMode } = useReaderMode();
   const focus = mode === "focus";
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const appUpdate = useUpdate();
+  const appUpdate = useUpdate(platform.updates);
   const readerRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   const [toolbar, setToolbar] = useState<Target | null>(null);
@@ -221,7 +167,7 @@ function App() {
       // A selection's offsets belong to the old text.
       setToolbar((target) => (target?.type === "selection" ? null : target));
     });
-  }, [docPath]);
+  }, [fs, allowImages, docPath]);
 
   // Files added, removed or renamed in the open folder update the tree.
   const root = workspace?.root;
@@ -234,7 +180,7 @@ function App() {
         (e: unknown) => console.error(`Could not reload the tree for ${root}`, e),
       );
     });
-  }, [root]);
+  }, [fs, root]);
 
   async function run(action: () => Promise<void>) {
     setError(null);
@@ -272,46 +218,41 @@ function App() {
 
   const openFile = () =>
     run(async () => {
-      const path = await open({
-        multiple: false,
-        directory: false,
-        filters: [{ name: "Markdown", extensions: ["md", "markdown"] }],
-      });
+      const path = await platform.pickFile();
       if (path !== null) await showSingleFile(path);
     });
 
   const openFolder = () =>
     run(async () => {
-      // recursive: true grants access to subfolders, not just the picked folder itself.
-      const path = await open({ multiple: false, directory: true, recursive: true });
+      const path = await platform.pickFolder();
       if (path !== null) await showFolder(path);
     });
 
-  // Show the folder and file that were open when the app last closed. Paths that
-  // have gone since are dropped in Rust, so a missing folder just starts empty.
+  // Show the folder and file that were open when the app last closed.
   const showLastOpen = useEffectEvent(async ({ folder, file }: LastOpen) => {
     if (folder) await showFolder(folder);
     if (file) await (folder ? showFile(file) : showSingleFile(file));
   });
   useEffect(() => {
-    invoke<LastOpen>("restore_open")
+    platform
+      .restoreOpen()
       .then(showLastOpen)
       .catch((e: unknown) => console.warn("Could not reopen the last folder or file", e))
       .finally(() => setRestored(true));
-  }, []);
+  }, [platform]);
 
   useEffect(() => {
     if (!restored) return;
-    invoke("remember_open", { folder: root ?? null, file: docPath ?? null }).catch((e: unknown) =>
-      console.warn("Could not remember the open folder or file", e),
-    );
-  }, [restored, root, docPath]);
+    platform
+      .rememberOpen({ folder: root ?? null, file: docPath ?? null })
+      .catch((e: unknown) => console.warn("Could not remember the open folder or file", e));
+  }, [platform, restored, root, docPath]);
 
   function imageSrc(doc: OpenDocument, src: string): string {
     const embed = doc.embeds.get(src);
-    if (embed) return convertFileSrc(embed);
+    if (embed) return platform.fileSrc(embed);
     const image = resolveImage(doc.path, src);
-    return image.type === "file" ? convertFileSrc(image.url) : image.url;
+    return image.type === "file" ? platform.fileSrc(image.url) : image.url;
   }
 
   function followLink(docPath: string, href: string) {
@@ -321,13 +262,13 @@ function App() {
         document.getElementById(target.id)?.scrollIntoView();
         break;
       case "external":
-        run(() => openUrl(target.url));
+        run(() => platform.openUrl(target.url));
         break;
       case "markdown":
         run(() => showFile(target.path));
         break;
       case "other":
-        run(() => revealItemInDir(target.path));
+        run(() => platform.reveal(target.path));
         break;
     }
   }
