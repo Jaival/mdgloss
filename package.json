@@ -10,11 +10,12 @@
     "dev:demo": "vite --mode demo",
     "build:demo": "tsc && vite build --mode demo --outDir dist-demo",
     "tauri": "tauri",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test",
     "version:set": "node scripts/set-version.mjs",
     "gate": "bun scripts/gate.ts"
   },
@@ -62,6 +63,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@tauri-apps/cli": "^2",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
