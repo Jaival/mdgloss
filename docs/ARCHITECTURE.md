@@ -17,8 +17,8 @@ How mdgloss is put together, as of v0.0.8 (November 2026). [SPEC.md](SPEC.md) sa
 │  App.tsx ── open dialogs, workspace, current document, links, theme          │
 │    │                                                                         │
 │    ├─ files/      tree of .md files          ◄── fs/ FileSystem interface    │
-│    ├─ markdown/   source → HAST → React       (TauriFileSystem today;        │
-│    ├─ selection/  DOM Range → source offsets   Browser/Demo planned)         │
+│    ├─ markdown/   source → HAST → React       (Tauri and Demo today;         │
+│    ├─ selection/  DOM Range → source offsets   Browser planned)              │
 │    └─ annotations/ highlights, sidecar + fallback store                      │
 │                                                                              │
 └──────────────┬───────────────────────────────────────────────┬───────────────┘
@@ -42,10 +42,12 @@ How mdgloss is put together, as of v0.0.8 (November 2026). [SPEC.md](SPEC.md) sa
 ```
 src/
   App.tsx              Shell: sidebar, toolbar, open file/folder, link handling
-  main.tsx             React entry
+  main.tsx             React entry; picks the platform (desktop, or the web demo with `--mode demo`)
+  platform/            What App needs from where it runs: fs, annotation store, dialogs, last open, images, links
+  demo/                Web demo sample documents and their pre-made highlights
   theme.ts             Light/dark/system, saved in localStorage
   updates.ts           Daily update check, background download, restart to install
-  fs/                  FileSystem interface, Tauri adapter, path helpers
+  fs/                  FileSystem interface, Tauri and demo adapters, path helpers
   files/               Markdown file tree (loadMarkdownTree, FileTree), open-file reload
   markdown/            Rendering pipeline, <Markdown>, links, Obsidian embeds
   selection/           Selection-to-source mapping (week 3)
@@ -80,7 +82,11 @@ interface FileSystem {
 | ------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `TauriFileSystem`   | Done          | `@tauri-apps/plugin-fs`. Skips symlinks so a link to a parent folder can't loop the tree. `watch` debounces bursts by 300 ms |
 | `BrowserFileSystem` | Planned (Mar) | File System Access API (Chrome, Edge)                                                                                        |
-| `DemoFileSystem`    | Planned (Jan) | In-memory sample documents for the web demo                                                                                  |
+| `DemoFileSystem`    | Done          | In-memory sample documents for the web demo. Writes and removals are kept in localStorage, so highlights survive a reload    |
+
+### The web demo
+
+`bun run dev:demo` and `bun run build:demo` (into `dist-demo/`) build the same app with [`platform/demo.ts`](../src/platform/demo.ts) in place of [`platform/tauri.ts`](../src/platform/tauri.ts). It opens `/mdgloss-demo`, the sample documents in [`src/demo/samples/`](../src/demo/samples/), with sidecars made from [`samples.ts`](../src/demo/samples.ts). Annotations go through the same `SidecarStore` as on the desktop. The demo has no file picker, image access or updates.
 
 ### Live reload
 
@@ -241,5 +247,5 @@ In edit mode (planned, could-have), highlights are re-anchored when the file is 
 - **No Content Security Policy.** `tauri.conf.json` has `"csp": null`. Rendering is already safe (raw HTML dropped, no `innerHTML`), but a CSP would be a second line of defence. Set one before the public release. It has to allow the asset protocol for images.
 - **Large documents re-render whole.** The pipeline runs on every source change, including each live reload. Fine for course notes; revisit if it feels slow on big files.
 - **Highlights in the reader open by click only.** The notes panel's cards are buttons, so a highlight can be reached by keyboard from there.
-- **Not built yet:** the browser and demo adapters, edit mode, export.
+- **Not built yet:** the browser adapter, edit mode, export.
 - **Linux** isn't a release target for version 1, though CI compiles and tests the Rust code on Linux.
