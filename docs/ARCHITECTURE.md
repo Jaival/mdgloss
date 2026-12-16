@@ -29,13 +29,13 @@ How mdgloss is put together, as of v0.0.8 (November 2026). [SPEC.md](SPEC.md) sa
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Layer         | Technology                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| Desktop shell | Tauri 2 with the fs, dialog, opener, updater and process plugins                            |
-| UI            | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui components (`src/components/ui/`)        |
-| Markdown      | unified: remark-parse, remark-gfm, remark-rehype, rehype-slug, rehype-highlight             |
-| Tests         | Vitest (happy-dom for DOM tests), `cargo test`                                              |
-| Planned       | CodeMirror 6 (edit mode), diff-match-patch (fuzzy re-anchoring), Playwright (browser tests) |
+| Layer         | Technology                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| Desktop shell | Tauri 2 with the fs, dialog, opener, updater and process plugins                           |
+| UI            | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui components (`src/components/ui/`)       |
+| Markdown      | unified: remark-parse, remark-gfm, remark-rehype, rehype-slug, rehype-highlight            |
+| Tests         | Vitest (happy-dom for DOM tests), Playwright (browser tests on the web demo), `cargo test` |
+| Planned       | CodeMirror 6 (edit mode), diff-match-patch (fuzzy re-anchoring)                            |
 
 ## Source layout
 
@@ -233,14 +233,15 @@ In edit mode (planned, could-have), highlights are re-anchored when the file is 
 
 ## Testing
 
-| Area                           | Where                                    | How                                                                                                    |
-| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Pipeline and offsets           | `src/markdown/pipeline.test.ts`          | Render to static markup or HAST and compare source slices                                              |
-| Selection mapping              | `src/selection/sourceSelection.test.ts`  | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test               |
-| Highlight rendering            | `src/markdown/highlights.test.ts`        | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities |
-| Annotation format and stores   | `src/annotations/`                       | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                     |
-| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/` | Pure unit tests                                                                                        |
-| Rust                           | `src-tauri/src/lib.rs`                   | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                    |
+| Area                           | Where                                    | How                                                                                                          |
+| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Pipeline and offsets           | `src/markdown/pipeline.test.ts`          | Render to static markup or HAST and compare source slices                                                    |
+| Selection mapping              | `src/selection/sourceSelection.test.ts`  | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test                     |
+| Highlight rendering            | `src/markdown/highlights.test.ts`        | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities       |
+| Annotation format and stores   | `src/annotations/`                       | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                           |
+| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/` | Pure unit tests                                                                                              |
+| The app in a browser           | `e2e/demo.e2e.ts`                        | Playwright on the web demo in Chromium, WebKit and Firefox: open, select, highlight, comment, delete, reload |
+| Rust                           | `src-tauri/src/lib.rs`                   | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                          |
 
 ## Known gaps and decisions
 
