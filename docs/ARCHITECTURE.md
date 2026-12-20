@@ -17,8 +17,8 @@ How mdgloss is put together, as of v0.0.8 (November 2026). [SPEC.md](SPEC.md) sa
 │  App.tsx ── open dialogs, workspace, current document, links, theme          │
 │    │                                                                         │
 │    ├─ files/      tree of .md files          ◄── fs/ FileSystem interface    │
-│    ├─ markdown/   source → HAST → React       (TauriFileSystem today;        │
-│    ├─ selection/  DOM Range → source offsets   Browser/Demo planned)         │
+│    ├─ markdown/   source → HAST → React       (Tauri and Demo today;         │
+│    ├─ selection/  DOM Range → source offsets   Browser planned)              │
 │    └─ annotations/ highlights, sidecar + fallback store                      │
 │                                                                              │
 └──────────────┬───────────────────────────────────────────────┬───────────────┘
@@ -29,23 +29,25 @@ How mdgloss is put together, as of v0.0.8 (November 2026). [SPEC.md](SPEC.md) sa
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Layer         | Technology                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| Desktop shell | Tauri 2 with the fs, dialog, opener, updater and process plugins                            |
-| UI            | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui components (`src/components/ui/`)        |
-| Markdown      | unified: remark-parse, remark-gfm, remark-rehype, rehype-slug, rehype-highlight             |
-| Tests         | Vitest (happy-dom for DOM tests), `cargo test`                                              |
-| Planned       | CodeMirror 6 (edit mode), diff-match-patch (fuzzy re-anchoring), Playwright (browser tests) |
+| Layer         | Technology                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| Desktop shell | Tauri 2 with the fs, dialog, opener, updater and process plugins                           |
+| UI            | React 19, TypeScript, Vite, Tailwind v4, shadcn/ui components (`src/components/ui/`)       |
+| Markdown      | unified: remark-parse, remark-gfm, remark-rehype, rehype-slug, rehype-highlight            |
+| Tests         | Vitest (happy-dom for DOM tests), Playwright (browser tests on the web demo), `cargo test` |
+| Planned       | CodeMirror 6 (edit mode), diff-match-patch (fuzzy re-anchoring)                            |
 
 ## Source layout
 
 ```
 src/
   App.tsx              Shell: sidebar, toolbar, open file/folder, link handling
-  main.tsx             React entry
+  main.tsx             React entry; picks the platform (desktop, or the web demo with `--mode demo`)
+  platform/            What App needs from where it runs: fs, annotation store, dialogs, last open, images, links
+  demo/                Web demo sample documents and their pre-made highlights
   theme.ts             Light/dark/system, saved in localStorage
   updates.ts           Daily update check, background download, restart to install
-  fs/                  FileSystem interface, Tauri adapter, path helpers
+  fs/                  FileSystem interface, Tauri and demo adapters, path helpers
   files/               Markdown file tree (loadMarkdownTree, FileTree), open-file reload
   markdown/            Rendering pipeline, <Markdown>, links, Obsidian embeds
   selection/           Selection-to-source mapping (week 3)
@@ -80,7 +82,11 @@ interface FileSystem {
 | ------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `TauriFileSystem`   | Done          | `@tauri-apps/plugin-fs`. Skips symlinks so a link to a parent folder can't loop the tree. `watch` debounces bursts by 300 ms |
 | `BrowserFileSystem` | Planned (Mar) | File System Access API (Chrome, Edge)                                                                                        |
-| `DemoFileSystem`    | Planned (Jan) | In-memory sample documents for the web demo                                                                                  |
+| `DemoFileSystem`    | Done          | In-memory sample documents for the web demo. Writes and removals are kept in localStorage, so highlights survive a reload    |
+
+### The web demo
+
+`bun run dev:demo` and `bun run build:demo` (into `dist-demo/`) build the same app with [`platform/demo.ts`](../src/platform/demo.ts) in place of [`platform/tauri.ts`](../src/platform/tauri.ts). It opens `/mdgloss-demo`, the sample documents in [`src/demo/samples/`](../src/demo/samples/), with sidecars made from [`samples.ts`](../src/demo/samples.ts). Annotations go through the same `SidecarStore` as on the desktop. The demo has no file picker, image access or updates.
 
 ### Live reload
 
@@ -211,7 +217,7 @@ Runs when a file opens and whenever it changes:
 
 1. Look for `prefix + quote + suffix` within 1,000 characters of the stored offset; the nearest one wins.
 2. Search the whole file for the quote. A single match is taken. Between repeats, the one whose surroundings share the most characters with the prefix (from its end) and the suffix (from its start) wins, and the nearest breaks a tie. Repeats with no shared context at all aren't guessed between.
-3. _(Week 14)_ Fuzzy match with diff-match-patch. Above the threshold (about 0.8 to start), the highlight is placed with status `approximate` until the user confirms it.
+3. _(Week 15)_ Fuzzy match with diff-match-patch. Above the threshold (about 0.8 to start), the highlight is placed with status `approximate` until the user confirms it.
 4. Otherwise `orphaned`, listed at the bottom of the sidebar for re-attaching or deleting.
 
 Steps 1 and 2 are [`findQuote`](../src/annotations/anchor.ts), tested against edited fixtures in `anchor.test.ts`. The result is computed on every render and not written back: the sidecar keeps the offset and `status` the highlight was saved with, so re-anchoring never writes a file on its own.
@@ -227,19 +233,21 @@ In edit mode (planned, could-have), highlights are re-anchored when the file is 
 
 ## Testing
 
-| Area                           | Where                                    | How                                                                                                    |
-| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Pipeline and offsets           | `src/markdown/pipeline.test.ts`          | Render to static markup or HAST and compare source slices                                              |
-| Selection mapping              | `src/selection/sourceSelection.test.ts`  | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test               |
-| Highlight rendering            | `src/markdown/highlights.test.ts`        | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities |
-| Annotation format and stores   | `src/annotations/`                       | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                     |
-| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/` | Pure unit tests                                                                                        |
-| Rust                           | `src-tauri/src/lib.rs`                   | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                    |
+| Area                           | Where                                     | How                                                                                                                                         |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pipeline and offsets           | `src/markdown/pipeline.test.ts`           | Render to static markup or HAST and compare source slices                                                                                   |
+| Selection mapping              | `src/selection/sourceSelection.test.ts`   | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test                                                    |
+| Highlight rendering            | `src/markdown/highlights.test.ts`         | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities                                      |
+| Annotation format and stores   | `src/annotations/`                        | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                                                          |
+| Save queue and sidecar watch   | `src/annotations/useAnnotations.test.tsx` | The hook in happy-dom: saves in order, merge results, failed saves, file switches, re-watch after the first save, reloads that race an edit |
+| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/`  | Pure unit tests                                                                                                                             |
+| The app in a browser           | `e2e/demo.e2e.ts`                         | Playwright on the web demo in Chromium, WebKit and Firefox: open, select, highlight, comment, delete, reload                                |
+| Rust                           | `src-tauri/src/lib.rs`                    | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                                                         |
 
 ## Known gaps and decisions
 
 - **No Content Security Policy.** `tauri.conf.json` has `"csp": null`. Rendering is already safe (raw HTML dropped, no `innerHTML`), but a CSP would be a second line of defence. Set one before the public release. It has to allow the asset protocol for images.
 - **Large documents re-render whole.** The pipeline runs on every source change, including each live reload. Fine for course notes; revisit if it feels slow on big files.
 - **Highlights in the reader open by click only.** The notes panel's cards are buttons, so a highlight can be reached by keyboard from there.
-- **Not built yet:** the browser and demo adapters, edit mode, export.
+- **Not built yet:** the browser adapter, edit mode, export.
 - **Linux** isn't a release target for version 1, though CI compiles and tests the Rust code on Linux.
