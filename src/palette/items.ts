@@ -1,5 +1,6 @@
 import type { Highlight, HighlightColor } from "../annotations/types";
 import type { TreeNode } from "../files/tree";
+import { MOD_KEY } from "../lib/keys";
 import type { ThemeSetting } from "../theme";
 import type { Heading } from "../markdown/headings";
 
@@ -26,7 +27,14 @@ export type PaletteItem =
       color: HighlightColor;
       highlightId: string;
     }
-  | { kind: "command"; id: string; label: string; command: CommandId; checked: boolean };
+  | {
+      kind: "command";
+      id: string;
+      label: string;
+      command: CommandId;
+      checked: boolean;
+      shortcut?: string;
+    };
 
 export interface PaletteGroup {
   heading: string;
@@ -68,19 +76,25 @@ function flattenFiles(nodes: TreeNode[], folder: string, out: PaletteItem[]) {
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function commands({ hasDocument, theme, focus }: PaletteInput): PaletteItem[] {
-  const command = (command: CommandId, label: string, checked = false): PaletteItem => ({
+  const command = (
+    command: CommandId,
+    label: string,
+    checked = false,
+    shortcut?: string,
+  ): PaletteItem => ({
     kind: "command",
     id: `command:${command}`,
     label,
     command,
     checked,
+    ...(shortcut ? { shortcut } : {}),
   });
   return [
     command("open-file", "Open file…"),
     command("open-folder", "Open folder…"),
-    ...(hasDocument ? [command("toggle-notes", "Toggle notes")] : []),
-    command("toggle-focus", focus ? "Leave focus mode" : "Enter focus mode"),
-    command("open-settings", "Settings"),
+    ...(hasDocument ? [command("toggle-notes", "Toggle notes", false, "N")] : []),
+    command("toggle-focus", focus ? "Leave focus mode" : "Enter focus mode", false, `${MOD_KEY}+.`),
+    command("open-settings", "Settings", false, `${MOD_KEY}+,`),
     command("theme-system", "Theme: System", theme === "system"),
     command("theme-light", "Theme: Light", theme === "light"),
     command("theme-dark", "Theme: Dark", theme === "dark"),

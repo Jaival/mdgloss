@@ -4,14 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* mdgloss extension (docs/DESIGN.md section 3): annotation highlight colors. Translucent so
-   text stays readable in both themes; kept clear of the cyan UI accent. */
+/* mdgloss extension (docs/DESIGN.md section 3): annotation highlight colors.
+   Translucent wash fills keep prose readable; opaque -solid tokens drive
+   margin dots, leader lines, spine ticks, and filter pills. */
 :root {
   --highlight-yellow: oklch(0.93 0.16 95 / 55%);
   --highlight-green: oklch(0.88 0.14 150 / 50%);
   --highlight-pink: oklch(0.85 0.12 0 / 45%);
   --highlight-purple: oklch(0.82 0.1 300 / 45%);
-  /* Link text in the reader. Dark --primary is a fill colour, too dim for text. */
+  --highlight-yellow-solid: #a87700;
+  --highlight-green-solid: #0e9f6e;
+  --highlight-pink-solid: #e11d48;
+  --highlight-purple-solid: #7c3aed;
+  --accent-swatch-cobalt: #1b4dff;
+  --accent-swatch-signal: #c2410c;
+  --accent-swatch-mono: #181b22;
   --link: var(--primary);
 
   /* Font tokens (docs/DESIGN.md section 4). Settings replaces these on <html> with the
@@ -33,7 +40,14 @@
   --highlight-green: oklch(0.7 0.14 150 / 35%);
   --highlight-pink: oklch(0.68 0.15 0 / 35%);
   --highlight-purple: oklch(0.65 0.13 300 / 35%);
-  --link: var(--sidebar-primary);
+  --highlight-yellow-solid: #facc15;
+  --highlight-green-solid: #34d399;
+  --highlight-pink-solid: #fb7185;
+  --highlight-purple-solid: #a78bfa;
+  --accent-swatch-cobalt: #6b93ff;
+  --accent-swatch-signal: #ff8042;
+  --accent-swatch-mono: #e8ecf4;
+  --link: var(--primary);
 }
 
 :root {
@@ -43,97 +57,189 @@
   --card-foreground: oklch(0.148 0.004 228.8);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.148 0.004 228.8);
-  --primary: oklch(0.52 0.105 223.128);
-  --primary-foreground: oklch(0.984 0.019 200.873);
+  --primary: #1b4dff;
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.963 0.002 197.1);
-  --muted-foreground: oklch(0.56 0.021 213.5);
-  --accent: oklch(0.963 0.002 197.1);
-  --accent-foreground: oklch(0.218 0.008 223.9);
+  /* >= 4.5:1 WCAG AA on both --background and --muted */
+  --muted-foreground: oklch(0.45 0.022 240);
+  --accent: oklch(0.95 0.006 235);
+  --accent-foreground: oklch(0.18 0.012 240);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.925 0.005 214.3);
-  --input: oklch(0.925 0.005 214.3);
-  --ring: oklch(0.723 0.014 214.4);
+  --border: oklch(0.91 0.008 240);
+  --input: oklch(0.86 0.01 240);
+  --ring: #1b4dff;
   --chart-1: oklch(0.855 0.138 181.071);
   --chart-2: oklch(0.704 0.14 182.503);
   --chart-3: oklch(0.6 0.118 184.704);
   --chart-4: oklch(0.511 0.096 186.391);
   --chart-5: oklch(0.437 0.078 188.216);
   --radius: 0.625rem;
-  --sidebar: oklch(0.987 0.002 197.1);
+  --sidebar: oklch(0.972 0.004 240);
   --sidebar-foreground: oklch(0.148 0.004 228.8);
-  --sidebar-primary: oklch(0.609 0.126 221.723);
-  --sidebar-primary-foreground: oklch(0.984 0.019 200.873);
-  --sidebar-accent: oklch(0.963 0.002 197.1);
-  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-  --sidebar-border: oklch(0.925 0.005 214.3);
-  --sidebar-ring: oklch(0.723 0.014 214.4);
+  --sidebar-primary: #1b4dff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.94 0.008 240);
+  --sidebar-accent-foreground: oklch(0.18 0.012 240);
+  --sidebar-border: oklch(0.91 0.008 240);
+  --sidebar-ring: #1b4dff;
 }
 
 .dark {
-  --background: oklch(0.148 0.004 228.8);
-  --foreground: oklch(0.987 0.002 197.1);
-  --card: oklch(0.218 0.008 223.9);
-  --card-foreground: oklch(0.987 0.002 197.1);
-  --popover: oklch(0.218 0.008 223.9);
-  --popover-foreground: oklch(0.987 0.002 197.1);
-  --primary: oklch(0.45 0.085 224.283);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.275 0.011 216.9);
-  --muted-foreground: oklch(0.723 0.014 214.4);
-  --accent: oklch(0.275 0.011 216.9);
-  --accent-foreground: oklch(0.987 0.002 197.1);
+  --background: oklch(0.155 0.012 258);
+  --foreground: oklch(0.955 0.008 250);
+  --card: oklch(0.195 0.014 258);
+  --card-foreground: oklch(0.955 0.008 250);
+  --popover: oklch(0.195 0.014 258);
+  --popover-foreground: oklch(0.955 0.008 250);
+  --primary: #6b93ff;
+  --primary-foreground: #070b14;
+  --secondary: oklch(0.24 0.016 258);
+  --secondary-foreground: oklch(0.955 0.008 250);
+  --muted: oklch(0.22 0.016 258);
+  --muted-foreground: oklch(0.73 0.018 250);
+  --accent: oklch(0.25 0.018 258);
+  --accent-foreground: oklch(0.955 0.008 250);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.021 213.5);
+  --border: oklch(0.88 0.02 250 / 12%);
+  --input: oklch(0.88 0.02 250 / 18%);
+  --ring: #6b93ff;
   --chart-1: oklch(0.855 0.138 181.071);
   --chart-2: oklch(0.704 0.14 182.503);
   --chart-3: oklch(0.6 0.118 184.704);
   --chart-4: oklch(0.511 0.096 186.391);
   --chart-5: oklch(0.437 0.078 188.216);
-  --sidebar: oklch(0.218 0.008 223.9);
-  --sidebar-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-primary: oklch(0.715 0.143 215.221);
-  --sidebar-primary-foreground: oklch(0.302 0.056 229.695);
-  --sidebar-accent: oklch(0.275 0.011 216.9);
-  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+  --sidebar: oklch(0.13 0.012 258);
+  --sidebar-foreground: oklch(0.955 0.008 250);
+  --sidebar-primary: #6b93ff;
+  --sidebar-primary-foreground: #070b14;
+  --sidebar-accent: oklch(0.22 0.018 258);
+  --sidebar-accent-foreground: oklch(0.955 0.008 250);
+  --sidebar-border: oklch(0.88 0.02 250 / 12%);
+  --sidebar-ring: #6b93ff;
 }
 
-/* Sepia reading theme (docs/DESIGN.md section 10). A light theme on warm paper: it keeps
-   the light primary, ring and destructive colours and swaps only the surfaces, text and
-   lines. Contrast (WCAG): foreground on background 12.5:1, muted-foreground on muted 4.7:1,
-   link on background 4.6:1. */
-.sepia {
+/* Sepia reading theme (docs/DESIGN.md section 10). Uses [data-theme="sepia"] instead of
+   .sepia to avoid colliding with Tailwind v4's .sepia { filter: sepia(100%) } utility. */
+[data-theme="sepia"] {
   --background: oklch(0.955 0.025 85);
-  --foreground: oklch(0.29 0.035 60);
+  --foreground: oklch(0.27 0.035 60);
   --card: oklch(0.975 0.018 85);
-  --card-foreground: oklch(0.29 0.035 60);
+  --card-foreground: oklch(0.27 0.035 60);
   --popover: oklch(0.975 0.018 85);
-  --popover-foreground: oklch(0.29 0.035 60);
+  --popover-foreground: oklch(0.27 0.035 60);
   --secondary: oklch(0.915 0.03 82);
-  --secondary-foreground: oklch(0.29 0.035 60);
+  --secondary-foreground: oklch(0.27 0.035 60);
   --muted: oklch(0.915 0.03 82);
-  --muted-foreground: oklch(0.5 0.04 65);
-  --accent: oklch(0.915 0.03 82);
-  --accent-foreground: oklch(0.29 0.035 60);
-  --border: oklch(0.86 0.035 80);
-  --input: oklch(0.86 0.035 80);
-  --sidebar: oklch(0.935 0.028 84);
-  --sidebar-foreground: oklch(0.29 0.035 60);
-  --sidebar-accent: oklch(0.895 0.032 82);
-  --sidebar-accent-foreground: oklch(0.29 0.035 60);
-  --sidebar-border: oklch(0.86 0.035 80);
+  --muted-foreground: oklch(0.46 0.04 65);
+  --accent: oklch(0.895 0.032 82);
+  --accent-foreground: oklch(0.27 0.035 60);
+  --border: oklch(0.84 0.035 80);
+  --input: oklch(0.82 0.035 80);
+  --sidebar: oklch(0.932 0.028 84);
+  --sidebar-foreground: oklch(0.27 0.035 60);
+  --sidebar-accent: oklch(0.89 0.032 82);
+  --sidebar-accent-foreground: oklch(0.27 0.035 60);
+  --sidebar-border: oklch(0.84 0.035 80);
   /* Stronger highlights: the light ones fade into the paper. */
   --highlight-yellow: oklch(0.87 0.17 95 / 60%);
   --highlight-green: oklch(0.82 0.14 150 / 50%);
   --highlight-pink: oklch(0.8 0.13 0 / 45%);
   --highlight-purple: oklch(0.76 0.11 300 / 45%);
+  --highlight-yellow-solid: #9c6d00;
+  --highlight-green-solid: #0f875b;
+  --highlight-pink-solid: #c81e4b;
+  --highlight-purple-solid: #6d28d9;
+  --accent-swatch-cobalt: #1743db;
+  --accent-swatch-signal: #b83b09;
+  --accent-swatch-mono: #2b2218;
+}
+
+/* Selectable accents (docs/DESIGN.md section 3), all >= 4.88:1 WCAG AA across themes. */
+:root[data-accent="cobalt"] {
+  --primary: #1b4dff;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #1b4dff;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #1b4dff;
+  --sidebar-ring: #1b4dff;
+}
+[data-theme="sepia"][data-accent="cobalt"] {
+  --primary: #1743db;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #1743db;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #1743db;
+  --sidebar-ring: #1743db;
+}
+.dark[data-accent="cobalt"] {
+  --primary: #6b93ff;
+  --primary-foreground: #070b14;
+  --sidebar-primary: #6b93ff;
+  --sidebar-primary-foreground: #070b14;
+  --ring: #6b93ff;
+  --sidebar-ring: #6b93ff;
+}
+
+:root[data-accent="signal"] {
+  --primary: #c2410c;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #c2410c;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #c2410c;
+  --sidebar-ring: #c2410c;
+}
+[data-theme="sepia"][data-accent="signal"] {
+  --primary: #b83b09;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #b83b09;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #b83b09;
+  --sidebar-ring: #b83b09;
+}
+.dark[data-accent="signal"] {
+  --primary: #ff8042;
+  --primary-foreground: #140a05;
+  --sidebar-primary: #ff8042;
+  --sidebar-primary-foreground: #140a05;
+  --ring: #ff8042;
+  --sidebar-ring: #ff8042;
+}
+
+:root[data-accent="mono"] {
+  --primary: #181b22;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #181b22;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #181b22;
+  --sidebar-ring: #181b22;
+}
+[data-theme="sepia"][data-accent="mono"] {
+  --primary: #2b2218;
+  --primary-foreground: #f6efe3;
+  --sidebar-primary: #2b2218;
+  --sidebar-primary-foreground: #f6efe3;
+  --ring: #2b2218;
+  --sidebar-ring: #2b2218;
+}
+.dark[data-accent="mono"] {
+  --primary: #e8ecf4;
+  --primary-foreground: #0d1017;
+  --sidebar-primary: #e8ecf4;
+  --sidebar-primary-foreground: #0d1017;
+  --ring: #e8ecf4;
+  --sidebar-ring: #e8ecf4;
+}
+
+/* Fallback Sepia accent when data-accent hasn't been set yet */
+[data-theme="sepia"]:not([data-accent]) {
+  --primary: #1743db;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #1743db;
+  --sidebar-primary-foreground: #ffffff;
+  --ring: #1743db;
+  --sidebar-ring: #1743db;
 }
 
 @theme inline {
@@ -141,6 +247,13 @@
   --color-highlight-green: var(--highlight-green);
   --color-highlight-pink: var(--highlight-pink);
   --color-highlight-purple: var(--highlight-purple);
+  --color-highlight-yellow-solid: var(--highlight-yellow-solid);
+  --color-highlight-green-solid: var(--highlight-green-solid);
+  --color-highlight-pink-solid: var(--highlight-pink-solid);
+  --color-highlight-purple-solid: var(--highlight-purple-solid);
+  --color-accent-cobalt: var(--accent-swatch-cobalt);
+  --color-accent-signal: var(--accent-swatch-signal);
+  --color-accent-mono: var(--accent-swatch-mono);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -186,12 +299,23 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring/70;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

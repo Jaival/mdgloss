@@ -12,6 +12,8 @@ export interface PlacedHighlight {
   commented?: boolean;
   /** Being edited in the toolbar; rendered with an outline. */
   active?: boolean;
+  /** Filtered out by an active highlight-color filter pill. */
+  dimmed?: boolean;
 }
 
 export function createHighlight(

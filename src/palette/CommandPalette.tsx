@@ -8,10 +8,11 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/components/ui/command";
 import { isPaletteShortcut, isTextEntry } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_FILL } from "../annotations/colors";
+import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import type { Highlight } from "../annotations/types";
 import type { TreeNode } from "../files/tree";
 import type { ThemeSetting } from "../theme";
@@ -139,7 +140,7 @@ export function CommandPalette({
                   {item.kind === "note" && (
                     <span
                       aria-hidden
-                      className={cn("size-2 shrink-0 rounded-full", HIGHLIGHT_FILL[item.color])}
+                      className={cn("size-2 shrink-0 rounded-full", HIGHLIGHT_SOLID[item.color])}
                     />
                   )}
                   {item.kind === "command" && <Terminal />}
@@ -148,6 +149,9 @@ export function CommandPalette({
                     <span className="ml-auto max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">
                       {item.detail}
                     </span>
+                  )}
+                  {item.kind === "command" && item.shortcut && (
+                    <CommandShortcut>{item.shortcut}</CommandShortcut>
                   )}
                 </CommandItem>
               ))}

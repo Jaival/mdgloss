@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, MessageSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -15,6 +15,8 @@ const COLOR_NAMES: Record<HighlightColor, string> = {
   pink: "Pink",
   purple: "Purple",
 };
+
+const EDGE_MARGIN = 8;
 
 interface HighlightToolbarProps {
   /** The selection or highlight to sit above, in viewport coordinates. */
@@ -44,6 +46,19 @@ export function HighlightToolbar({
   onDelete,
   onDismiss,
 }: HighlightToolbarProps) {
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [halfWidth, setHalfWidth] = useState(110);
+
+  useLayoutEffect(() => {
+    const el = toolbarRef.current;
+    if (!el) return;
+    const measure = () => setHalfWidth(el.offsetWidth / 2);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || isTextEntry(event.target)) return;
@@ -67,13 +82,16 @@ export function HighlightToolbar({
 
   // Above the anchor, or below it when there's no room at the top of the window.
   const above = anchor.top > 56;
+  const minLeft = halfWidth + EDGE_MARGIN;
+  const maxLeft = Math.max(minLeft, window.innerWidth - halfWidth - EDGE_MARGIN);
   const style = {
-    left: Math.max(8, Math.min(anchor.left + anchor.width / 2, window.innerWidth - 8)),
+    left: Math.max(minLeft, Math.min(anchor.left + anchor.width / 2, maxLeft)),
     top: above ? anchor.top - 8 : anchor.bottom + 8,
   };
 
   return (
     <div
+      ref={toolbarRef}
       role="toolbar"
       aria-label={onDelete ? "Edit highlight" : "Highlight selection"}
       className={cn(
@@ -98,7 +116,7 @@ export function HighlightToolbar({
             >
               <span
                 className={cn(
-                  "flex size-5 items-center justify-center rounded-full border border-foreground/15",
+                  "flex size-5 items-center justify-center rounded-full border border-foreground/20",
                   HIGHLIGHT_FILL[option],
                 )}
               >
@@ -111,7 +129,7 @@ export function HighlightToolbar({
           </TooltipContent>
         </Tooltip>
       ))}
-      <Separator orientation="vertical" className="mx-0.5 h-5" />
+      <Separator orientation="vertical" className="mx-0.5 h-5 self-center" />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -130,24 +148,22 @@ export function HighlightToolbar({
         </TooltipContent>
       </Tooltip>
       {onDelete && (
-        <>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                aria-label="Delete highlight"
-                onClick={onDelete}
-              >
-                <Trash2 />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Delete <Kbd>Del</Kbd>
-            </TooltipContent>
-          </Tooltip>
-        </>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label="Delete highlight"
+              onClick={onDelete}
+            >
+              <Trash2 />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Delete <Kbd>Del</Kbd>
+          </TooltipContent>
+        </Tooltip>
       )}
     </div>
   );

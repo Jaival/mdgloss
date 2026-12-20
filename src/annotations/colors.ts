@@ -1,6 +1,6 @@
 import type { HighlightColor } from "./types";
 
-/** Tailwind classes that fill a swatch or dot with a highlight's colour. */
+/** Tailwind classes that fill a swatch or highlight wash with a highlight's colour. */
 export const HIGHLIGHT_FILL: Record<HighlightColor, string> = {
   yellow: "bg-highlight-yellow",
   green: "bg-highlight-green",
@@ -8,10 +8,18 @@ export const HIGHLIGHT_FILL: Record<HighlightColor, string> = {
   purple: "bg-highlight-purple",
 };
 
+/** Opaque ink fills for margin dots, leader lines, spine ticks, and filter pills. */
+export const HIGHLIGHT_SOLID: Record<HighlightColor, string> = {
+  yellow: "bg-highlight-yellow-solid",
+  green: "bg-highlight-green-solid",
+  pink: "bg-highlight-pink-solid",
+  purple: "bg-highlight-purple-solid",
+};
+
 /** Tailwind classes for a left border in a highlight's colour (card quotes, margin cards). */
 export const HIGHLIGHT_BORDER: Record<HighlightColor, string> = {
-  yellow: "border-l-highlight-yellow",
-  green: "border-l-highlight-green",
-  pink: "border-l-highlight-pink",
-  purple: "border-l-highlight-purple",
+  yellow: "border-l-highlight-yellow-solid",
+  green: "border-l-highlight-green-solid",
+  pink: "border-l-highlight-pink-solid",
+  purple: "border-l-highlight-purple-solid",
 };

@@ -117,6 +117,7 @@ function mark(highlight: PlacedHighlight, text: Text): Element {
       className: ["highlight", `highlight-${highlight.color}`],
       dataHighlight: highlight.id,
       dataActive: highlight.active || undefined,
+      dataDimmed: highlight.dimmed || undefined,
     },
     children: [text],
   };

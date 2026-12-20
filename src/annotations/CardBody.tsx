@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { HIGHLIGHT_BORDER } from "./colors";
+import { stripMarkdown } from "./format";
 import type { Highlight } from "./types";
 
 const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
@@ -14,7 +15,7 @@ export function CardBody({ highlight: h }: { highlight: Highlight }) {
           HIGHLIGHT_BORDER[h.color],
         )}
       >
-        {h.quote}
+        {stripMarkdown(h.quote)}
       </span>
       {h.comment && <span className="whitespace-pre-wrap">{h.comment}</span>}
       <time dateTime={h.updated} className="text-xs text-muted-foreground">

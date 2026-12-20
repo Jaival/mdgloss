@@ -66,12 +66,35 @@
   text-decoration: none;
 }
 
+/* Mono Ink matches body text colour, so links stay underlined for WCAG 1.4.1. */
+[data-accent="mono"] .markdown-body a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .markdown-body a:hover {
   text-decoration: underline;
 }
 
 .markdown-body :is(ul, ol) {
   padding-left: 2em;
+}
+
+/* Restore list markers cleared by Tailwind v4 preflight. */
+.markdown-body ul {
+  list-style-type: disc;
+}
+
+.markdown-body ul ul {
+  list-style-type: circle;
+}
+
+.markdown-body ul ul ul {
+  list-style-type: square;
+}
+
+.markdown-body ol {
+  list-style-type: decimal;
 }
 
 .markdown-body li + li {
@@ -227,7 +250,7 @@
 }
 
 /* Sepia keeps the light palette; these two drop below 4.5:1 on its darker code fill. */
-.sepia {
+[data-theme="sepia"] {
   --hl-keyword: #b31d28;
   --hl-title: #6f42c1;
 }
@@ -334,6 +357,33 @@
   background: var(--highlight-purple);
 }
 
+/* Non-matching highlights when a color filter pill is active: strip the wash
+   without dimming the prose text itself so body contrast stays >= 4.5:1. */
+.markdown-body mark.highlight[data-dimmed] {
+  background: transparent;
+  box-shadow: inset 0 -1.5px 0 var(--border);
+}
+
+/* Numbered 01 / 02 / 03 H2 section counters for the Gloss Rail layout.
+   Skip empty headings so the counter stays in sync with extractHeadings(). */
+.markdown-body[data-numbered-sections] {
+  counter-reset: mdgloss-section;
+}
+
+.markdown-body[data-numbered-sections] h2:not(:empty) {
+  counter-increment: mdgloss-section;
+}
+
+.markdown-body[data-numbered-sections] h2:not(:empty)::before {
+  content: counter(mdgloss-section, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.65em;
+  font-weight: 600;
+  color: var(--primary);
+  margin-right: 0.55rem;
+  vertical-align: 0.08em;
+}
+
 /* A commented highlight gets a marker in the right margin, on the line where it
    starts, so colour isn't the only signal (docs/DESIGN.md section 3). With no
    top set, an absolute box keeps the vertical position it would have inline. */
@@ -348,7 +398,8 @@
   /* lucide MessageSquare */
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z'/%3E%3C/svg%3E")
     center / contain no-repeat;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* Where the reader is wide enough for margin notes (App.tsx, the reader's @4xl),
