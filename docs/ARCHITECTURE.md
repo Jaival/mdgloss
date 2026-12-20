@@ -233,15 +233,16 @@ In edit mode (planned, could-have), highlights are re-anchored when the file is 
 
 ## Testing
 
-| Area                           | Where                                    | How                                                                                                          |
-| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Pipeline and offsets           | `src/markdown/pipeline.test.ts`          | Render to static markup or HAST and compare source slices                                                    |
-| Selection mapping              | `src/selection/sourceSelection.test.ts`  | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test                     |
-| Highlight rendering            | `src/markdown/highlights.test.ts`        | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities       |
-| Annotation format and stores   | `src/annotations/`                       | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                           |
-| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/` | Pure unit tests                                                                                              |
-| The app in a browser           | `e2e/demo.e2e.ts`                        | Playwright on the web demo in Chromium, WebKit and Firefox: open, select, highlight, comment, delete, reload |
-| Rust                           | `src-tauri/src/lib.rs`                   | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                          |
+| Area                           | Where                                     | How                                                                                                                                         |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pipeline and offsets           | `src/markdown/pipeline.test.ts`           | Render to static markup or HAST and compare source slices                                                                                   |
+| Selection mapping              | `src/selection/sourceSelection.test.ts`   | happy-dom, real `Range` objects, 19 numbered fixtures and a 20,000-line performance test                                                    |
+| Highlight rendering            | `src/markdown/highlights.test.ts`         | Select in happy-dom, save, re-render with marks: formatting, paragraphs, lists, code, tables, entities                                      |
+| Annotation format and stores   | `src/annotations/`                        | Round trips, unknown fields kept, refusals, in-memory `FileSystem` for both stores                                                          |
+| Save queue and sidecar watch   | `src/annotations/useAnnotations.test.tsx` | The hook in happy-dom: saves in order, merge results, failed saves, file switches, re-watch after the first save, reloads that race an edit |
+| Paths, links, tree, fs adapter | `src/fs/`, `src/markdown/`, `src/files/`  | Pure unit tests                                                                                                                             |
+| The app in a browser           | `e2e/demo.e2e.ts`                         | Playwright on the web demo in Chromium, WebKit and Firefox: open, select, highlight, comment, delete, reload                                |
+| Rust                           | `src-tauri/src/lib.rs`                    | Image filtering, Obsidian resolution against a temporary vault, sidecar folder path                                                         |
 
 ## Known gaps and decisions
 
