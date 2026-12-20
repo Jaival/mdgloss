@@ -9,7 +9,9 @@ import {
 } from "react";
 import { FileText, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isTextEntry } from "@/lib/keys";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { isSettingsShortcut, isTextEntry, isUndoShortcut } from "@/lib/keys";
+import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   Empty,
@@ -33,7 +35,7 @@ import { CommentPopover, type Anchor } from "./annotations/CommentPopover";
 import { createHighlight, placeHighlights } from "./annotations/highlights";
 import { HighlightToolbar } from "./annotations/HighlightToolbar";
 import { NotesPanel } from "./annotations/NotesPanel";
-import type { HighlightColor } from "./annotations/types";
+import type { Highlight, HighlightColor } from "./annotations/types";
 import { useAnnotations } from "./annotations/useAnnotations";
 import { FileTree } from "./files/FileTree";
 import { FocusChrome } from "./focus/FocusChrome";
@@ -51,14 +53,23 @@ import { Markdown } from "./markdown/Markdown";
 import type { LastOpen, Platform } from "./platform/types";
 import { CommandPalette } from "./palette/CommandPalette";
 import type { CommandId } from "./palette/items";
+import { CommandDock } from "./rail/CommandDock";
+import { DocumentMasthead } from "./rail/DocumentMasthead";
+import { GlossSpine } from "./rail/GlossSpine";
+import { IconRail, type RailPane } from "./rail/IconRail";
+import { RailSidebar } from "./rail/RailSidebar";
+import { UndoToast } from "./rail/UndoToast";
 import { toSourceSelection, type SourceSelection } from "./selection/sourceSelection";
 import { useFonts } from "./fonts/useFonts";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { Outline } from "./sidebar/Outline";
 import { SidebarTabs } from "./sidebar/SidebarTabs";
-import { useTheme, type ThemeSetting } from "./theme";
+import { useAccent, useLayout, useTheme, type ThemeSetting } from "./theme";
 import { useUpdate } from "./updates";
 import "./markdown/markdown.css";
+
+/** How long the delete undo bar stays visible before dismissing itself. */
+const UNDO_TIMEOUT_MS = 8000;
 
 interface Workspace {
   /** Folder name, or the file name when a single file is open. */
@@ -80,6 +91,11 @@ interface OpenDocument {
   embeds: Map<string, string>;
 }
 
+interface DeletedHighlight {
+  docPath: string;
+  highlight: Highlight;
+}
+
 /** `platform` is fixed for the app's lifetime: the desktop app or the web demo. */
 function App({ platform }: { platform: Platform }) {
   const { fs, annotationStore, allowImages } = platform;
@@ -87,9 +103,20 @@ function App({ platform }: { platform: Platform }) {
   const [doc, setDoc] = useState<OpenDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const theme = useTheme();
+  const { accent, setAccent } = useAccent();
+  const { layout, setLayout } = useLayout();
   const fonts = useFonts();
   const { mode, setMode } = useReaderMode();
   const focus = mode === "focus";
+  const isRail = layout === "rail";
+  const isMobile = useIsMobile();
+  const [railPane, setRailPane] = useState<RailPane>("files");
+  const [railSidebarOpen, setRailSidebarOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 768,
+  );
+  const [colorFilter, setColorFilter] = useState<HighlightColor | "all">("all");
+  const [marginTab, setMarginTab] = useState<"notes" | "orphans">("notes");
+  const [lastDeleted, setLastDeleted] = useState<DeletedHighlight | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const appUpdate = useUpdate(platform.updates);
   const readerRef = useRef<HTMLDivElement>(null);
@@ -114,9 +141,21 @@ function App({ platform }: { platform: Platform }) {
     () => placeHighlights(doc?.content ?? "", doc ? annotations.highlights : []),
     [doc, annotations.highlights],
   );
+  const activeColorFilter =
+    isRail && colorFilter !== "all" && placement.placed.some((h) => h.color === colorFilter)
+      ? colorFilter
+      : "all";
+  const activeMarginTab =
+    isRail && marginTab === "orphans" && placement.orphaned.length > 0 ? "orphans" : "notes";
+
   const placed = useMemo(
-    () => placement.placed.map((h) => (h.id === activeId ? { ...h, active: true } : h)),
-    [placement, activeId],
+    () =>
+      placement.placed.map((h) => ({
+        ...h,
+        active: h.id === activeId || undefined,
+        dimmed: (activeColorFilter !== "all" && h.color !== activeColorFilter) || undefined,
+      })),
+    [placement, activeId, activeColorFilter],
   );
   // The panel lists what the reader shows, in document order.
   const listed = useMemo(() => {
@@ -140,6 +179,13 @@ function App({ platform }: { platform: Platform }) {
   useEffect(() => {
     readerRef.current?.scrollTo(0, 0);
   }, [doc?.path]);
+
+  // Auto-dismiss the undo toast after a few seconds.
+  useEffect(() => {
+    if (!lastDeleted) return;
+    const timer = window.setTimeout(() => setLastDeleted(null), UNDO_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [lastDeleted]);
 
   // Live reload: show the open file again when it changes on disk. The reader
   // keeps its scroll position and highlights are re-anchored on the new text.
@@ -196,6 +242,10 @@ function App({ platform }: { platform: Platform }) {
     setDoc({ path, content, embeds: await allowImages(path, content) });
     setMissingPath(null);
     setToolbar(null);
+    setColorFilter("all");
+    setMarginTab("notes");
+    setLastDeleted(null);
+    if (isMobile) setRailSidebarOpen(false);
   }
 
   async function showSingleFile(path: string) {
@@ -214,6 +264,9 @@ function App({ platform }: { platform: Platform }) {
       tree: await loadMarkdownTree(fs, path),
     });
     setDoc(null);
+    setColorFilter("all");
+    setMarginTab("notes");
+    setLastDeleted(null);
   }
 
   const openFile = () =>
@@ -347,9 +400,26 @@ function App({ platform }: { platform: Platform }) {
   }
 
   const removeHighlight = useCallback(
-    (id: string) => update((highlights) => highlights.filter((h) => h.id !== id)),
-    [update],
+    (id: string) => {
+      const removed = annotations.highlights.find((h) => h.id === id);
+      if (removed && docPath) {
+        setLastDeleted({ docPath, highlight: removed });
+      }
+      update((highlights) => highlights.filter((h) => h.id !== id));
+    },
+    [annotations.highlights, docPath, update],
   );
+
+  const undoDelete = useCallback(() => {
+    if (!lastDeleted || lastDeleted.docPath !== docPath) return;
+    const restoredHighlight = lastDeleted.highlight;
+    setLastDeleted(null);
+    update((highlights) =>
+      highlights.some((h) => h.id === restoredHighlight.id)
+        ? highlights
+        : [...highlights, restoredHighlight],
+    );
+  }, [lastDeleted, docPath, update]);
 
   const deleteHighlight = useCallback(() => {
     if (toolbar?.type !== "highlight") return;
@@ -445,6 +515,53 @@ function App({ platform }: { platform: Platform }) {
     return () => window.removeEventListener("keydown", onFocusKey, { capture: true });
   }, []);
 
+  useEffect(() => {
+    const onSettingsKey = (event: KeyboardEvent) => {
+      if (!isSettingsShortcut(event) || event.repeat) return;
+      event.preventDefault();
+      setSettingsOpen((open) => !open);
+    };
+    window.addEventListener("keydown", onSettingsKey);
+    return () => window.removeEventListener("keydown", onSettingsKey);
+  }, []);
+
+  const canUndo = lastDeleted !== null && lastDeleted.docPath === docPath;
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!canUndo || !isUndoShortcut(event) || event.repeat || isTextEntry(event.target)) return;
+    event.preventDefault();
+    undoDelete();
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onUndoKey);
+    return () => window.removeEventListener("keydown", onUndoKey);
+  }, []);
+
+  function selectRailPane(pane: RailPane) {
+    if (railPane === pane && railSidebarOpen) {
+      setRailSidebarOpen(false);
+    } else {
+      setRailPane(pane);
+      setRailSidebarOpen(true);
+    }
+  }
+
+  function handleColorFilterChange(next: HighlightColor | "all") {
+    setColorFilter(next);
+    setMarginTab("notes");
+  }
+
+  function handleToggleOrphans() {
+    // On narrow readers where the right margin is hidden (< 56rem / 896px),
+    // open the Notes sheet and reset the margin tab so the pill never sticks.
+    const marginVisible = (readerRef.current?.clientWidth ?? 0) >= 896;
+    if (!marginVisible) {
+      setMarginTab("notes");
+      setNotesOpen(true);
+      return;
+    }
+    setMarginTab((tab) => (tab === "orphans" ? "notes" : "orphans"));
+  }
+
   function runCommand(command: CommandId) {
     switch (command) {
       case "open-file":
@@ -470,6 +587,289 @@ function App({ platform }: { platform: Platform }) {
       ? annotations.highlights.find((h) => h.id === editing.id)
       : undefined;
   const headerError = error ?? annotations.error;
+
+  const readerArea = (
+    <div className="relative flex min-h-0 flex-1">
+      <div
+        className="@container min-w-0 flex-1 overflow-y-auto"
+        ref={readerRef}
+        // The toolbar is fixed in the window, so it would drift away from its text.
+        onScroll={toolbar ? closeToolbar : undefined}
+      >
+        {isRail && !focus && !doc && headerError && (
+          <p
+            role="alert"
+            className="mx-8 mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {headerError}
+          </p>
+        )}
+        {missing && (
+          <p
+            className="mx-8 mt-4 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground"
+            role="status"
+          >
+            This file was deleted or moved. You are reading its last version and can&apos;t add
+            highlights.
+          </p>
+        )}
+        {doc ? (
+          // The margin shows when the reader is at least 56rem (~900px) wide;
+          // below that, and in focus mode, the notes sheet lists the comments
+          // (DESIGN.md section 5).
+          <div
+            className={
+              focus
+                ? undefined
+                : "mx-auto grid max-w-[calc(var(--reader-measure)+20rem)] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:pr-4"
+            }
+          >
+            <div className="min-w-0">
+              {isRail && !focus && (
+                <DocumentMasthead
+                  path={doc.path}
+                  root={workspace?.root ?? null}
+                  words={words}
+                  appStorage={annotations.location === "app"}
+                  error={headerError}
+                  highlights={listed}
+                  orphanedCount={placement.orphaned.length}
+                  colorFilter={activeColorFilter}
+                  onColorFilterChange={handleColorFilterChange}
+                  marginTab={activeMarginTab}
+                  onToggleOrphans={handleToggleOrphans}
+                />
+              )}
+              <article
+                className={cn(
+                  "markdown-body px-6 sm:px-8",
+                  isRail && !focus ? "pt-4 pb-20" : "py-12",
+                )}
+                data-focus={focus || undefined}
+                data-numbered-sections={isRail || undefined}
+                ref={articleRef}
+                onMouseUp={onReaderMouseUp}
+                onClick={onReaderClick}
+              >
+                <Markdown
+                  source={doc.content}
+                  highlights={placed}
+                  resolveImageSrc={(src) => imageSrc(doc, src)}
+                  onLinkClick={(href) => followLink(doc.path, href)}
+                />
+              </article>
+            </div>
+            {!focus && (
+              <MarginNotes
+                className="hidden @4xl:block"
+                variant={isRail ? "rail" : "classic"}
+                colorFilter={activeColorFilter}
+                marginTab={activeMarginTab}
+                orphaned={placement.orphaned}
+                highlights={listed}
+                article={articleRef}
+                activeId={activeId}
+                onSelect={(id, mark) => {
+                  if (annotations.editable) setToolbar({ type: "highlight", id, anchor: mark });
+                }}
+                onEditComment={(id, mark) => setCommenting({ type: "highlight", id, anchor: mark })}
+                onDelete={removeHighlight}
+              />
+            )}
+          </div>
+        ) : (
+          <Empty className="h-full">
+            <EmptyHeader>
+              <EmptyTitle>{workspace ? "No file open." : "Nothing open."}</EmptyTitle>
+              <EmptyDescription>
+                {workspace
+                  ? "Pick a file from the sidebar to start reading."
+                  : "Open a markdown file or folder to start reading."}
+              </EmptyDescription>
+            </EmptyHeader>
+            {!workspace && (
+              <EmptyContent>
+                <div className="flex gap-2">
+                  <Button onClick={openFolder}>
+                    <FolderOpen data-icon="inline-start" />
+                    Open folder
+                  </Button>
+                  <Button variant="outline" onClick={openFile}>
+                    <FileText data-icon="inline-start" />
+                    Open file
+                  </Button>
+                </div>
+              </EmptyContent>
+            )}
+          </Empty>
+        )}
+      </div>
+      {focus && (
+        <FocusChrome
+          fileName={doc ? baseName(doc.path) : null}
+          highlights={listed}
+          words={words}
+          error={headerError}
+          scrollRoot={readerRef}
+          article={articleRef}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenNotes={() => setNotesOpen(true)}
+          onExitFocus={() => switchMode("annotate")}
+        />
+      )}
+      {isRail && !focus && (
+        <CommandDock
+          fileName={doc ? baseName(doc.path) : null}
+          highlightCount={listed.length}
+          orphanedCount={placement.orphaned.length}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenNotes={() => setNotesOpen(true)}
+        />
+      )}
+    </div>
+  );
+
+  const overlays = (
+    <>
+      <Sheet open={notesShown} onOpenChange={setNotesOpen}>
+        <SheetContent
+          className="gap-0 data-[side=right]:w-80"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            if (sheetKeepsFocus.current) event.preventDefault();
+            sheetKeepsFocus.current = false;
+          }}
+        >
+          <SheetTitle className="sr-only">Notes</SheetTitle>
+          <NotesPanel
+            highlights={listed}
+            orphaned={placement.orphaned}
+            onSelect={(id) => {
+              setNotesOpen(false);
+              goToHighlight(id);
+            }}
+            onEditComment={editCommentFromPanel}
+            onDelete={removeHighlight}
+          />
+        </SheetContent>
+      </Sheet>
+      {doc && toolbar && (
+        <HighlightToolbar
+          anchor={toolbar.anchor.getBoundingClientRect()}
+          color={edited?.color}
+          onPick={pickColor}
+          commented={Boolean(edited?.comment)}
+          onComment={openComment}
+          onDelete={toolbar.type === "highlight" ? deleteHighlight : undefined}
+          onDismiss={closeToolbar}
+        />
+      )}
+      {doc && commenting && (
+        <CommentPopover
+          anchor={commenting.anchor}
+          comment={edited?.comment ?? null}
+          onSave={saveComment}
+          onCancel={() => setCommenting(null)}
+        />
+      )}
+      {canUndo && (
+        <UndoToast
+          aboveDock={isRail && !focus}
+          onUndo={undoDelete}
+          onDismiss={() => setLastDeleted(null)}
+        />
+      )}
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        tree={workspace?.tree ?? []}
+        headings={doc ? headings : null}
+        highlights={listed}
+        theme={theme.setting}
+        focus={focus}
+        onShowFile={(path) => run(() => showFile(path))}
+        onShowHeading={(offset) =>
+          articleRef.current
+            ?.querySelector(`:is(h1, h2, h3, h4, h5, h6)[data-source-start="${offset}"]`)
+            ?.scrollIntoView()
+        }
+        onShowHighlight={goToHighlight}
+        onCommand={runCommand}
+      />
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        theme={theme.setting}
+        onThemeChange={theme.setSetting}
+        accent={accent}
+        onAccentChange={setAccent}
+        layout={layout}
+        onLayoutChange={setLayout}
+        fonts={fonts.fonts}
+        onFontChange={fonts.setFont}
+      />
+    </>
+  );
+
+  if (isRail) {
+    const railSidebarProps = {
+      activePane: railPane,
+      workspaceTitle: workspace?.title ?? null,
+      tree: workspace?.tree ?? [],
+      selectedPath: doc?.path ?? null,
+      onSelectFile: (path: string) => run(() => showFile(path)),
+      headings,
+      counts: noteCounts,
+      totalHighlights: listed.length,
+      hasDocument: doc !== null,
+      scrollRoot: readerRef,
+      onOpenFolder: openFolder,
+      onOpenFile: openFile,
+    };
+
+    return (
+      <div className="flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
+        {!focus && (
+          <>
+            <IconRail
+              activePane={railPane}
+              sidebarOpen={railSidebarOpen}
+              onSelectPane={selectRailPane}
+              hasDocument={doc !== null}
+              notesOpen={notesOpen}
+              onToggleNotes={() => setNotesOpen((open) => !open)}
+              onEnterFocus={() => switchMode("focus")}
+              theme={theme.setting}
+              onThemeChange={theme.setSetting}
+              onOpenSettings={() => setSettingsOpen(true)}
+              updateVersion={appUpdate.ready?.version ?? null}
+              onInstallUpdate={() => run(appUpdate.install)}
+            />
+            {!isMobile && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
+            {isMobile && (
+              <Sheet open={railSidebarOpen} onOpenChange={setRailSidebarOpen}>
+                <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+                  <SheetTitle className="sr-only">Navigation</SheetTitle>
+                  <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0" />
+                </SheetContent>
+              </Sheet>
+            )}
+            {doc && (
+              <GlossSpine
+                highlights={listed}
+                colorFilter={activeColorFilter}
+                scrollRoot={readerRef}
+                article={articleRef}
+                onSelectHighlight={goToHighlight}
+              />
+            )}
+          </>
+        )}
+        <main className="relative flex min-w-0 flex-1 flex-col">{readerArea}</main>
+        {overlays}
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider
@@ -546,167 +946,8 @@ function App({ platform }: { platform: Platform }) {
           />
         )}
 
-        <div className="relative flex min-h-0 flex-1">
-          <div
-            className="@container min-w-0 flex-1 overflow-y-auto"
-            ref={readerRef}
-            // The toolbar is fixed in the window, so it would drift away from its text.
-            onScroll={toolbar ? closeToolbar : undefined}
-          >
-            {missing && (
-              <p
-                className="mx-8 mt-4 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground"
-                role="status"
-              >
-                This file was deleted or moved. You are reading its last version and can&apos;t add
-                highlights.
-              </p>
-            )}
-            {doc ? (
-              // The margin shows when the reader is at least 56rem (~900px) wide;
-              // below that, and in focus mode, the notes sheet lists the comments
-              // (DESIGN.md section 5).
-              <div
-                className={
-                  focus
-                    ? undefined
-                    : "mx-auto grid max-w-[calc(var(--reader-measure)+20rem)] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:pr-4"
-                }
-              >
-                <article
-                  className="markdown-body px-8 py-12"
-                  data-focus={focus || undefined}
-                  ref={articleRef}
-                  onMouseUp={onReaderMouseUp}
-                  onClick={onReaderClick}
-                >
-                  <Markdown
-                    source={doc.content}
-                    highlights={placed}
-                    resolveImageSrc={(src) => imageSrc(doc, src)}
-                    onLinkClick={(href) => followLink(doc.path, href)}
-                  />
-                </article>
-                {!focus && (
-                  <MarginNotes
-                    className="hidden @4xl:block"
-                    highlights={listed}
-                    article={articleRef}
-                    activeId={activeId}
-                    onSelect={(id, mark) => {
-                      if (annotations.editable) setToolbar({ type: "highlight", id, anchor: mark });
-                    }}
-                    onEditComment={(id, mark) =>
-                      setCommenting({ type: "highlight", id, anchor: mark })
-                    }
-                    onDelete={removeHighlight}
-                  />
-                )}
-              </div>
-            ) : (
-              <Empty className="h-full">
-                <EmptyHeader>
-                  <EmptyTitle>{workspace ? "No file open." : "Nothing open."}</EmptyTitle>
-                  <EmptyDescription>
-                    {workspace
-                      ? "Pick a file from the sidebar to start reading."
-                      : "Open a markdown file or folder to start reading."}
-                  </EmptyDescription>
-                </EmptyHeader>
-                {!workspace && (
-                  <EmptyContent>
-                    <div className="flex gap-2">
-                      <Button onClick={openFolder}>
-                        <FolderOpen data-icon="inline-start" />
-                        Open folder
-                      </Button>
-                      <Button variant="outline" onClick={openFile}>
-                        <FileText data-icon="inline-start" />
-                        Open file
-                      </Button>
-                    </div>
-                  </EmptyContent>
-                )}
-              </Empty>
-            )}
-          </div>
-          {focus && (
-            <FocusChrome
-              fileName={doc ? baseName(doc.path) : null}
-              highlights={listed}
-              words={words}
-              error={headerError}
-              scrollRoot={readerRef}
-              article={articleRef}
-              onOpenPalette={() => setPaletteOpen(true)}
-              onOpenNotes={() => setNotesOpen(true)}
-            />
-          )}
-        </div>
-        <Sheet open={notesShown} onOpenChange={setNotesOpen}>
-          <SheetContent
-            className="gap-0 data-[side=right]:w-80"
-            aria-describedby={undefined}
-            onCloseAutoFocus={(event) => {
-              if (sheetKeepsFocus.current) event.preventDefault();
-              sheetKeepsFocus.current = false;
-            }}
-          >
-            <SheetTitle className="sr-only">Notes</SheetTitle>
-            <NotesPanel
-              highlights={listed}
-              orphaned={placement.orphaned}
-              onSelect={(id) => {
-                setNotesOpen(false);
-                goToHighlight(id);
-              }}
-              onEditComment={editCommentFromPanel}
-              onDelete={removeHighlight}
-            />
-          </SheetContent>
-        </Sheet>
-        {doc && toolbar && (
-          <HighlightToolbar
-            anchor={toolbar.anchor.getBoundingClientRect()}
-            color={edited?.color}
-            onPick={pickColor}
-            commented={Boolean(edited?.comment)}
-            onComment={openComment}
-            onDelete={toolbar.type === "highlight" ? deleteHighlight : undefined}
-            onDismiss={closeToolbar}
-          />
-        )}
-        {doc && commenting && (
-          <CommentPopover
-            anchor={commenting.anchor}
-            comment={edited?.comment ?? null}
-            onSave={saveComment}
-            onCancel={() => setCommenting(null)}
-          />
-        )}
-        <CommandPalette
-          open={paletteOpen}
-          onOpenChange={setPaletteOpen}
-          tree={workspace?.tree ?? []}
-          headings={doc ? headings : null}
-          highlights={listed}
-          theme={theme.setting}
-          focus={focus}
-          onShowFile={(path) => run(() => showFile(path))}
-          onShowHeading={(offset) =>
-            articleRef.current
-              ?.querySelector(`:is(h1, h2, h3, h4, h5, h6)[data-source-start="${offset}"]`)
-              ?.scrollIntoView()
-          }
-          onShowHighlight={goToHighlight}
-          onCommand={runCommand}
-        />
-        <SettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          fonts={fonts.fonts}
-          onFontChange={fonts.setFont}
-        />
+        {readerArea}
+        {overlays}
       </SidebarInset>
     </SidebarProvider>
   );

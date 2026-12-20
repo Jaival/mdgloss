@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { colorScheme, isThemeSetting, parseSetting, resolveTheme } from "./theme";
+import {
+  colorScheme,
+  isAccentSetting,
+  isLayoutMode,
+  isThemeSetting,
+  parseAccent,
+  parseLayout,
+  parseSetting,
+  resolveTheme,
+} from "./theme";
 
 describe("resolveTheme", () => {
   it("follows the OS only for the system setting", () => {
@@ -30,5 +39,34 @@ describe("parseSetting", () => {
   it("agrees with isThemeSetting", () => {
     expect(isThemeSetting("sepia")).toBe(true);
     expect(isThemeSetting("Sepia")).toBe(false);
+  });
+});
+
+describe("parseAccent", () => {
+  it("keeps known accents and falls back to cobalt", () => {
+    expect(parseAccent("cobalt")).toBe("cobalt");
+    expect(parseAccent("signal")).toBe("signal");
+    expect(parseAccent("mono")).toBe("mono");
+    expect(parseAccent(null)).toBe("cobalt");
+    expect(parseAccent("cyan")).toBe("cobalt");
+  });
+
+  it("agrees with isAccentSetting", () => {
+    expect(isAccentSetting("signal")).toBe(true);
+    expect(isAccentSetting("orange")).toBe(false);
+  });
+});
+
+describe("parseLayout", () => {
+  it("keeps known layout modes and falls back to rail", () => {
+    expect(parseLayout("rail")).toBe("rail");
+    expect(parseLayout("classic")).toBe("classic");
+    expect(parseLayout(null)).toBe("rail");
+    expect(parseLayout("legacy")).toBe("rail");
+  });
+
+  it("agrees with isLayoutMode", () => {
+    expect(isLayoutMode("classic")).toBe(true);
+    expect(isLayoutMode("modern")).toBe(false);
   });
 });

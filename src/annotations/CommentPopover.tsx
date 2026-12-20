@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { MOD_KEY } from "@/lib/keys";
 
 /** Something on screen to sit next to: a highlight's <mark> or a selection's Range. */
 export interface Anchor {
@@ -13,9 +15,9 @@ interface CommentPopoverProps {
   anchor: Anchor;
   /** The saved comment, if there is one. */
   comment: string | null;
-  /** The trimmed text, or null when it's empty. Called on Ctrl/Cmd+Enter, blur and close. */
+  /** The trimmed text, or null when it's empty. Called on Ctrl/Cmd+Enter, Save, and outside click. */
   onSave: (comment: string | null) => void;
-  /** Called on Esc: the draft is dropped. */
+  /** Called on Esc or Cancel: the draft is dropped. */
   onCancel: () => void;
 }
 
@@ -37,6 +39,11 @@ export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPop
     else onSave(draft.trim() || null);
   }
 
+  function handleCancel() {
+    discard.current = true;
+    close();
+  }
+
   return (
     <Popover open onOpenChange={(open) => !open && close()}>
       <PopoverAnchor virtualRef={virtualRef} />
@@ -44,7 +51,7 @@ export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPop
         side="bottom"
         sideOffset={8}
         hideWhenDetached
-        className="w-80 gap-2 rounded-md p-3"
+        className="w-80 gap-2.5 rounded-md p-3"
         onOpenAutoFocus={(event) => {
           // Put the caret after an existing comment, not before it.
           event.preventDefault();
@@ -56,7 +63,7 @@ export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPop
           discard.current = true;
         }}
       >
-        <label htmlFor="comment" className="text-xs font-medium text-muted-foreground">
+        <label htmlFor="comment" className="text-xs font-medium text-foreground">
           Comment
         </label>
         <Textarea
@@ -71,15 +78,25 @@ export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPop
             }
           }}
           placeholder="Why does this matter?"
-          className="max-h-60 py-2"
+          className="max-h-60 min-h-20"
         />
-        <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          <KbdGroup>
-            <Kbd>Ctrl</Kbd>
-            <Kbd>Enter</Kbd>
-          </KbdGroup>
-          saves, <Kbd>Esc</Kbd> discards
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <KbdGroup>
+              <Kbd>{MOD_KEY}</Kbd>
+              <Kbd>Enter</Kbd>
+            </KbdGroup>
+            <span>to save</span>
+          </p>
+          <div className="flex items-center gap-1.5">
+            <Button type="button" variant="ghost" size="xs" onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button type="button" size="xs" onClick={close}>
+              Save
+            </Button>
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   );
