@@ -1,5 +1,7 @@
 dist
 dist-demo
+test-results
+playwright-report
 node_modules
 bun.lock
 src-tauri/target

@@ -31,6 +31,28 @@ jobs:
       - run: bun run test
       - run: bun run build
 
+  browser:
+    name: Browser tests (Chromium, WebKit, Firefox)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium webkit firefox
+      # Builds the web demo (bun run build:demo) and tests it; see playwright.config.ts
+      - run: bun run test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
   rust:
     name: Rust (fmt, clippy, test)
     runs-on: ubuntu-latest
