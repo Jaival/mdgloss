@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  TICK_TARGET,
   WORDS_PER_MINUTE,
   countWords,
+  groupTicks,
   minutesLeft,
   progressLabel,
   readingProgress,
@@ -89,5 +91,56 @@ describe("tickPositions", () => {
 
   it("returns nothing for a document with no height", () => {
     expect(tickPositions([{ id: "a", color: "yellow", top: 0 }], 0)).toEqual([]);
+  });
+});
+
+describe("groupTicks", () => {
+  const tick = (id: string, at: number) => ({ id, color: "yellow" as const, at });
+  const ids = (ticks: ReturnType<typeof tick>[], height: number) =>
+    groupTicks(ticks, height).map((g) => g.ticks.map((t) => t.id));
+
+  it("gives a tick with room around it its own centred target", () => {
+    expect(groupTicks([tick("a", 0.1), tick("b", 0.5)], 1000)).toEqual([
+      { top: 100 - TICK_TARGET / 2, height: TICK_TARGET, ticks: [tick("a", 0.1)] },
+      { top: 500 - TICK_TARGET / 2, height: TICK_TARGET, ticks: [tick("b", 0.5)] },
+    ]);
+  });
+
+  it("joins ticks too close for a target each", () => {
+    expect(ids([tick("a", 0.5), tick("b", 0.505), tick("c", 0.8)], 1000)).toEqual([
+      ["a", "b"],
+      ["c"],
+    ]);
+  });
+
+  it("orders ticks by place, not by input order", () => {
+    expect(ids([tick("b", 0.505), tick("a", 0.5)], 1000)).toEqual([["a", "b"]]);
+  });
+
+  it("keeps the targets of the first and last lines on the track", () => {
+    expect(groupTicks([tick("a", 0), tick("b", 1)], 500).map((g) => g.top)).toEqual([
+      0,
+      500 - TICK_TARGET,
+    ]);
+    // 480 and 492.5: 8px are left under the first target, too few for a second.
+    expect(groupTicks([tick("a", 0.96), tick("b", 0.985)], 500)).toEqual([
+      { top: 468, height: 32, ticks: [tick("a", 0.96), tick("b", 0.985)] },
+    ]);
+  });
+
+  it("never overlaps targets, and keeps each tick inside its own", () => {
+    // A tick every 7px from the top to the bottom, much denser than the targets.
+    const dense = Array.from({ length: 86 }, (_, i) => tick(String(i), (i * 7) / 600));
+    const groups = groupTicks(dense, 600);
+    expect(groups.flatMap((g) => g.ticks)).toEqual(dense);
+    expect(groups.at(-1)!.top + groups.at(-1)!.height).toBeLessThanOrEqual(600);
+    for (const [i, group] of groups.entries()) {
+      expect(group.height).toBeGreaterThanOrEqual(TICK_TARGET);
+      if (i > 0) expect(group.top).toBeGreaterThanOrEqual(groups[i - 1].top + groups[i - 1].height);
+      for (const t of group.ticks) {
+        expect(t.at * 600).toBeGreaterThanOrEqual(group.top);
+        expect(t.at * 600).toBeLessThanOrEqual(group.top + group.height);
+      }
+    }
   });
 });

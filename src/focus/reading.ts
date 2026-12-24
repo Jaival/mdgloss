@@ -53,3 +53,37 @@ export function tickPositions(items: readonly TickInput[], height: number): Tick
     at: Math.min(1, Math.max(0, top / height)),
   }));
 }
+
+/** The smallest click target on the spine, in px (docs/DESIGN.md section 11). */
+export const TICK_TARGET = 24;
+
+export interface TickGroup {
+  /** The target's top and height, in px on the track. */
+  top: number;
+  height: number;
+  /** The ticks inside the target, from top to bottom. */
+  ticks: Tick[];
+}
+
+/**
+ * Splits a track of `height` px into click targets that never overlap or leave
+ * the track: a tick that falls inside the target above it joins that target.
+ * Each target is TICK_TARGET tall and centred on its first tick where there is
+ * room. When less than a target is left at the end, the last one takes it.
+ */
+export function groupTicks(ticks: readonly Tick[], height: number): TickGroup[] {
+  const groups: TickGroup[] = [];
+  for (const tick of [...ticks].sort((a, b) => a.at - b.at)) {
+    const y = tick.at * height;
+    const last = groups.at(-1);
+    const free = last ? last.top + last.height : 0;
+    if (last && (y < free || height - free < TICK_TARGET)) {
+      last.ticks.push(tick);
+      if (y >= free) last.height = height - last.top;
+      continue;
+    }
+    const top = Math.max(free, Math.min(y - TICK_TARGET / 2, height - TICK_TARGET));
+    groups.push({ top, height: TICK_TARGET, ticks: [tick] });
+  }
+  return groups;
+}

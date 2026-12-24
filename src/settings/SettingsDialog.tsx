@@ -79,173 +79,177 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 border-b p-6 pb-4">
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Changes apply right away.</DialogDescription>
         </DialogHeader>
 
-        <section aria-labelledby="settings-theme-title" className="grid gap-2">
-          <div>
-            <h3 id="settings-theme-title" className="text-sm font-medium">
-              Theme
-            </h3>
-            <p className="text-xs text-muted-foreground">Reading surface and chrome.</p>
-          </div>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={1}
-            aria-labelledby="settings-theme-title"
-            value={theme}
-            onValueChange={(value) => value && isThemeSetting(value) && onThemeChange(value)}
-            className="grid w-full grid-cols-4 gap-1.5"
-          >
-            {THEME_OPTIONS.map((option) => (
-              <ToggleGroupItem
-                key={option.id}
-                value={option.id}
-                className={cn("h-9 justify-center px-2 text-xs font-medium", ACTIVE_ITEM)}
-              >
-                {option.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </section>
-
-        <section aria-labelledby="settings-accent-title" className="grid gap-2">
-          <div>
-            <h3 id="settings-accent-title" className="text-sm font-medium">
-              Accent
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Active controls, links, and section markers.
-            </p>
-          </div>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={1}
-            aria-labelledby="settings-accent-title"
-            value={accent}
-            onValueChange={(value) => value && isAccentSetting(value) && onAccentChange(value)}
-            className="grid w-full grid-cols-3 gap-1.5"
-          >
-            {ACCENT_OPTIONS.map((option) => (
-              <ToggleGroupItem
-                key={option.id}
-                value={option.id}
-                className={cn(
-                  "h-9 min-w-0 justify-start gap-2 px-2.5 text-xs font-medium",
-                  ACTIVE_ITEM,
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-2.5 shrink-0 rounded-full border border-foreground/20",
-                    option.swatch,
-                  )}
-                />
-                <span className="min-w-0 truncate">{option.label}</span>
-                {accent === option.id && (
-                  <Check className="ml-auto size-3.5 shrink-0 text-primary" />
-                )}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </section>
-
-        <section aria-labelledby="settings-layout-title" className="grid gap-2">
-          <div>
-            <h3 id="settings-layout-title" className="text-sm font-medium">
-              Layout
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Switch between the new Gloss Rail layout and the Classic layout.
-            </p>
-          </div>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={1}
-            aria-labelledby="settings-layout-title"
-            value={layout}
-            onValueChange={(value) => value && isLayoutMode(value) && onLayoutChange(value)}
-            className="grid w-full grid-cols-2 gap-1.5"
-          >
-            {LAYOUT_OPTIONS.map((option) => (
-              <ToggleGroupItem
-                key={option.id}
-                value={option.id}
-                className={cn(
-                  "h-auto min-h-12 flex-col items-start gap-0.5 px-3 py-2 text-left whitespace-normal",
-                  ACTIVE_ITEM,
-                )}
-              >
-                <span className="flex w-full items-center gap-1.5 text-xs font-medium">
-                  <span className="truncate">{option.label}</span>
-                  {layout === option.id && (
-                    <Check className="ml-auto size-3.5 shrink-0 text-primary" />
-                  )}
-                </span>
-                <span className="text-[11px] font-normal text-muted-foreground">{option.hint}</span>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </section>
-
-        {FONT_SECTIONS.map(({ role, title, hint }) => (
-          <section key={role} aria-labelledby={`font-${role}-title`} className="grid gap-2">
+        <div className="grid min-h-0 gap-5 overflow-y-auto p-6 pt-5">
+          <section aria-labelledby="settings-theme-title" className="grid gap-2">
             <div>
-              <h3 id={`font-${role}-title`} className="text-sm font-medium">
-                {title}
+              <h3 id="settings-theme-title" className="text-sm font-medium">
+                Theme
               </h3>
-              <p className="text-xs text-muted-foreground">{hint}</p>
+              <p className="text-xs text-muted-foreground">Reading surface and chrome.</p>
             </div>
             <ToggleGroup
               type="single"
               variant="outline"
               spacing={1}
-              aria-labelledby={`font-${role}-title`}
-              value={fonts[role]}
-              onValueChange={(id) => id && onFontChange(role, id)}
-              className="grid w-full grid-cols-2 gap-1.5"
+              aria-labelledby="settings-theme-title"
+              value={theme}
+              onValueChange={(value) => value && isThemeSetting(value) && onThemeChange(value)}
+              className="grid w-full grid-cols-4 gap-1.5"
             >
-              {FONTS[role].map((font) => {
-                const selected = fonts[role] === font.id;
-                return (
-                  <ToggleGroupItem
-                    key={font.id}
-                    value={font.id}
-                    title={font.name}
-                    className={cn(
-                      "h-auto min-h-10 min-w-0 justify-between gap-2 px-3 py-2 text-left",
-                      ACTIVE_ITEM,
-                    )}
-                  >
-                    <span className="flex min-w-0 flex-col items-start">
-                      <span
-                        className="w-full truncate text-sm font-normal"
-                        style={{ fontFamily: fontStack(role, font) }}
-                      >
-                        {font.name}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="text-xs font-normal text-muted-foreground"
-                        style={{ fontFamily: fontStack(role, font) }}
-                      >
-                        ag 0123
-                      </span>
-                    </span>
-                    {selected && <Check className="size-3.5 shrink-0 text-primary" />}
-                  </ToggleGroupItem>
-                );
-              })}
+              {THEME_OPTIONS.map((option) => (
+                <ToggleGroupItem
+                  key={option.id}
+                  value={option.id}
+                  className={cn("h-9 justify-center px-2 text-xs font-medium", ACTIVE_ITEM)}
+                >
+                  {option.label}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
           </section>
-        ))}
+
+          <section aria-labelledby="settings-accent-title" className="grid gap-2">
+            <div>
+              <h3 id="settings-accent-title" className="text-sm font-medium">
+                Accent
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Active controls, links, and section markers.
+              </p>
+            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={1}
+              aria-labelledby="settings-accent-title"
+              value={accent}
+              onValueChange={(value) => value && isAccentSetting(value) && onAccentChange(value)}
+              className="grid w-full grid-cols-3 gap-1.5"
+            >
+              {ACCENT_OPTIONS.map((option) => (
+                <ToggleGroupItem
+                  key={option.id}
+                  value={option.id}
+                  className={cn(
+                    "h-9 min-w-0 justify-start gap-2 px-2.5 text-xs font-medium",
+                    ACTIVE_ITEM,
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2.5 shrink-0 rounded-full border border-foreground/20",
+                      option.swatch,
+                    )}
+                  />
+                  <span className="min-w-0 truncate">{option.label}</span>
+                  {accent === option.id && (
+                    <Check className="ml-auto size-3.5 shrink-0 text-primary" />
+                  )}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </section>
+
+          <section aria-labelledby="settings-layout-title" className="grid gap-2">
+            <div>
+              <h3 id="settings-layout-title" className="text-sm font-medium">
+                Layout
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Switch between the new Gloss Rail layout and the Classic layout.
+              </p>
+            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={1}
+              aria-labelledby="settings-layout-title"
+              value={layout}
+              onValueChange={(value) => value && isLayoutMode(value) && onLayoutChange(value)}
+              className="grid w-full grid-cols-2 gap-1.5"
+            >
+              {LAYOUT_OPTIONS.map((option) => (
+                <ToggleGroupItem
+                  key={option.id}
+                  value={option.id}
+                  className={cn(
+                    "h-auto min-h-12 flex-col items-start gap-0.5 px-3 py-2 text-left whitespace-normal",
+                    ACTIVE_ITEM,
+                  )}
+                >
+                  <span className="flex w-full items-center gap-1.5 text-xs font-medium">
+                    <span className="truncate">{option.label}</span>
+                    {layout === option.id && (
+                      <Check className="ml-auto size-3.5 shrink-0 text-primary" />
+                    )}
+                  </span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {option.hint}
+                  </span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </section>
+
+          {FONT_SECTIONS.map(({ role, title, hint }) => (
+            <section key={role} aria-labelledby={`font-${role}-title`} className="grid gap-2">
+              <div>
+                <h3 id={`font-${role}-title`} className="text-sm font-medium">
+                  {title}
+                </h3>
+                <p className="text-xs text-muted-foreground">{hint}</p>
+              </div>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                spacing={1}
+                aria-labelledby={`font-${role}-title`}
+                value={fonts[role]}
+                onValueChange={(id) => id && onFontChange(role, id)}
+                className="grid w-full grid-cols-2 gap-1.5"
+              >
+                {FONTS[role].map((font) => {
+                  const selected = fonts[role] === font.id;
+                  return (
+                    <ToggleGroupItem
+                      key={font.id}
+                      value={font.id}
+                      title={font.name}
+                      className={cn(
+                        "h-auto min-h-10 min-w-0 justify-between gap-2 px-3 py-2 text-left",
+                        ACTIVE_ITEM,
+                      )}
+                    >
+                      <span className="flex min-w-0 flex-col items-start">
+                        <span
+                          className="w-full truncate text-sm font-normal"
+                          style={{ fontFamily: fontStack(role, font) }}
+                        >
+                          {font.name}
+                        </span>
+                        <span
+                          aria-hidden
+                          className="text-xs font-normal text-muted-foreground"
+                          style={{ fontFamily: fontStack(role, font) }}
+                        >
+                          ag 0123
+                        </span>
+                      </span>
+                      {selected && <Check className="size-3.5 shrink-0 text-primary" />}
+                    </ToggleGroupItem>
+                  );
+                })}
+              </ToggleGroup>
+            </section>
+          ))}
+        </div>
       </DialogContent>
     </Dialog>
   );

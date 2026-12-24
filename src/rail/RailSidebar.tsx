@@ -3,6 +3,7 @@ import { ChevronRight, FileText, Folder } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import type { TreeNode } from "../files/tree";
+import { focusReader } from "../focus/reader";
 import { headingInView, type Heading } from "../markdown/headings";
 import type { RailPane } from "./IconRail";
 
@@ -21,6 +22,8 @@ interface RailSidebarProps {
   headings: readonly Heading[];
   counts: readonly number[];
   totalHighlights: number;
+  /** Number the H2 sections 01, 02…, as the document does. */
+  numbered: boolean;
   hasDocument: boolean;
   scrollRoot: RefObject<HTMLElement | null>;
   onOpenFolder: () => void;
@@ -41,6 +44,7 @@ export function RailSidebar({
   headings,
   counts,
   totalHighlights,
+  numbered,
   hasDocument,
   scrollRoot,
   onOpenFolder,
@@ -61,6 +65,7 @@ export function RailSidebar({
             headings={headings}
             counts={counts}
             totalHighlights={totalHighlights}
+            numbered={numbered}
             hasDocument={hasDocument}
             scrollRoot={scrollRoot}
           />
@@ -97,12 +102,14 @@ function SectionsPane({
   headings,
   counts,
   totalHighlights,
+  numbered,
   hasDocument,
   scrollRoot,
 }: {
   headings: readonly Heading[];
   counts: readonly number[];
   totalHighlights: number;
+  numbered: boolean;
   hasDocument: boolean;
   scrollRoot: RefObject<HTMLElement | null>;
 }) {
@@ -142,6 +149,7 @@ function SectionsPane({
       block: "start",
       behavior: still ? "auto" : "smooth",
     });
+    focusReader(scrollRoot.current);
   }
 
   let h2Index = 0;
@@ -164,8 +172,7 @@ function SectionsPane({
       ) : (
         <ul ref={listRef} className="flex flex-col gap-0.5">
           {headings.map((heading, i) => {
-            const isH2 = heading.depth === 2;
-            const num = isH2 ? String(++h2Index).padStart(2, "0") : null;
+            const num = numbered && heading.depth === 2 ? String(++h2Index).padStart(2, "0") : null;
             const active = i === current;
             const indent = Math.max(0, heading.depth - topDepth);
             return (

@@ -1,16 +1,9 @@
 import { HardDrive, Unlink } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_SOLID } from "../annotations/colors";
+import { COLOR_NAMES, HIGHLIGHT_SOLID } from "../annotations/colors";
 import { HIGHLIGHT_COLORS, type Highlight, type HighlightColor } from "../annotations/types";
 import { breadcrumb, countLabel } from "../header/breadcrumb";
-
-const COLOR_LABELS: Record<HighlightColor, string> = {
-  yellow: "Yellow",
-  green: "Green",
-  pink: "Pink",
-  purple: "Purple",
-};
 
 interface DocumentMastheadProps {
   path: string;
@@ -126,7 +119,7 @@ export function DocumentMasthead({
                     key={color}
                     type="button"
                     aria-pressed={active}
-                    aria-label={`${COLOR_LABELS[color]} highlights (${counts[color]})`}
+                    aria-label={`${COLOR_NAMES[color]} highlights (${counts[color]})`}
                     className={cn(
                       "inline-flex min-h-6 items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
                       active &&

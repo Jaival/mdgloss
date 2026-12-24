@@ -38,7 +38,8 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
   - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The macOS title bar should match (light on Light and Sepia, dark on Dark). With **System**, change macOS between Light and Dark in **System Settings → Appearance**: the app and title bar follow.
   - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
   - Toggle **Layout** between **New (Gloss Rail)** and **Classic** to confirm both render cleanly, then switch back to **New (Gloss Rail)**.
-- Open the command palette (`Cmd+K` or **Jump** at the bottom) and check that shortcuts show `Cmd` (`Cmd+K`, `Cmd+,`, `Cmd+.`).
+- Open a file and press `Page Down` before you click anything: the document scrolls.
+- Open the command palette (`Cmd+K` or the search icon on the left rail) and check that shortcuts show `Cmd` (`Cmd+K`, `Cmd+,`, `Cmd+.`).
 - Try **Focus mode** (`Cmd+.` or the rail icon): press `Esc` or click **Exit** to leave.
 
 ## 4. Highlights
@@ -52,7 +53,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
    - A few words in the code block.
    - Triple-click a paragraph and highlight it.
 3. Click a highlight. Press `1`, `2`, `3`, `4` to change its colour. Press `Delete` to remove one — a floating **Undo** bar should appear at the bottom; click **Undo** or press `Cmd+Z` to restore it, then delete it again. Press `Esc` to close the toolbar.
-4. Check the vertical **Gloss Spine** to the left of the text: each highlight appears as a coloured tick you can click to jump to it. Use the colour filter pills above the document title to filter by one colour and back to **All**.
+4. Check the vertical **Gloss Spine** to the left of the text: each highlight appears as a coloured tick you can click to jump to it. Where two ticks nearly touch, click twice: the second click goes to the next highlight. Use the colour filter pills above the document title to filter by one colour. Scroll down: a **Clear filter** button with a dot in that colour is on the left rail. Click it to show all highlights again.
 5. Open `week2/notes.md` and highlight something there too.
 6. In Finder, the `mdgloss check ö` folder should now have a hidden `.mdgloss` folder (press `Cmd+Shift+.` to show hidden files). So should `week2`.
 
@@ -73,7 +74,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 Open `lecture.md` in another editor (TextEdit works: right-click the file → **Open With → TextEdit**), with mdgloss showing the same file.
 
 1. Add a new line of text near the top, above one of your highlights, and save. mdgloss should update by itself, and the highlight should stay on the same words.
-2. Change a word inside a highlighted bit and save. An **orphan** pill should appear above the document (and in the bottom bar); clicking it shows the note under **"Text not found"** in the margin (or at the bottom of the notes panel). Undo the change and save: it comes back.
+2. Change a word inside a highlighted bit and save. An **orphan** pill should appear above the document; clicking it shows the note under **"Text not found"** in the margin (or at the bottom of the notes panel). Undo the change and save: it comes back.
 3. In Finder, add a new file `test.md` to the folder, rename it, then delete it. The list on the left should follow each step.
 
 ## 8. Last test (deletes your highlights)

@@ -2,10 +2,12 @@ import {
   BookOpen,
   Download,
   Folder,
+  FunnelX,
   ListTree,
   Monitor,
   Moon,
   PanelRight,
+  Search,
   Settings,
   Sun,
 } from "lucide-react";
@@ -21,6 +23,9 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MOD_KEY } from "@/lib/keys";
 import { cn } from "@/lib/utils";
+import { COLOR_NAMES, HIGHLIGHT_SOLID } from "../annotations/colors";
+import type { HighlightColor } from "../annotations/types";
+import { countLabel } from "../header/breadcrumb";
 import { isThemeSetting, type ThemeSetting } from "../theme";
 
 export type RailPane = "sections" | "files";
@@ -29,9 +34,15 @@ interface IconRailProps {
   activePane: RailPane;
   sidebarOpen: boolean;
   onSelectPane: (pane: RailPane) => void;
+  onOpenPalette: () => void;
   hasDocument: boolean;
+  /** Highlights shown in the document, and those whose text is gone from it. */
+  highlightCount: number;
+  orphanedCount: number;
   notesOpen: boolean;
   onToggleNotes: () => void;
+  colorFilter: HighlightColor | "all";
+  onClearFilter: () => void;
   onEnterFocus: () => void;
   theme: ThemeSetting;
   onThemeChange: (setting: ThemeSetting) => void;
@@ -46,16 +57,23 @@ const RAIL_BTN =
   "flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4";
 
 /**
- * 42px left icon rail for the Gloss Rail layout (docs/DESIGN.md section 5).
- * Toggles Sections/Files sidebar panes, Focus mode, Notes sheet, Theme, and Settings.
+ * 42px left icon rail for the Gloss Rail layout (docs/DESIGN.md section 5):
+ * the Sections and Files panes, the palette, focus mode, the notes with their
+ * count, theme and settings. While a colour filter is on, it can be cleared from
+ * here at any scroll position.
  */
 export function IconRail({
   activePane,
   sidebarOpen,
   onSelectPane,
+  onOpenPalette,
   hasDocument,
+  highlightCount,
+  orphanedCount,
   notesOpen,
   onToggleNotes,
+  colorFilter,
+  onClearFilter,
   onEnterFocus,
   theme,
   onThemeChange,
@@ -66,6 +84,10 @@ export function IconRail({
   const ThemeIcon = THEME_ICONS[theme];
   const sectionsActive = sidebarOpen && activePane === "sections";
   const filesActive = sidebarOpen && activePane === "files";
+  const notesLabel = [
+    countLabel(highlightCount, "highlight", "highlights"),
+    ...(orphanedCount > 0 ? [`${orphanedCount} not found`] : []),
+  ].join(" · ");
 
   return (
     <nav
@@ -114,6 +136,26 @@ export function IconRail({
         <TooltipTrigger asChild>
           <button
             type="button"
+            aria-label="Jump to a heading, file or note"
+            className={RAIL_BTN}
+            onClick={onOpenPalette}
+          >
+            <Search aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          Jump to…{" "}
+          <KbdGroup>
+            <Kbd>{MOD_KEY}</Kbd>
+            <Kbd>K</Kbd>
+          </KbdGroup>
+        </TooltipContent>
+      </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
             aria-label="Enter focus mode"
             disabled={!hasDocument}
             className={RAIL_BTN}
@@ -136,19 +178,50 @@ export function IconRail({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Toggle notes"
+              aria-label={`Toggle notes (${notesLabel})`}
               aria-pressed={notesOpen}
               className={cn(
                 RAIL_BTN,
+                "h-auto min-h-8 flex-col gap-1 py-2",
                 notesOpen && "bg-sidebar-accent text-sidebar-accent-foreground",
               )}
               onClick={onToggleNotes}
             >
               <PanelRight aria-hidden />
+              {highlightCount > 0 && (
+                <span aria-hidden className="text-[11px] leading-none font-medium tabular-nums">
+                  {highlightCount}
+                </span>
+              )}
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">
-            Notes <Kbd>N</Kbd>
+            Notes · {notesLabel} <Kbd>N</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      )}
+
+      {colorFilter !== "all" && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Clear filter: ${COLOR_NAMES[colorFilter]}`}
+              className={cn(RAIL_BTN, "relative text-foreground")}
+              onClick={onClearFilter}
+            >
+              <FunnelX aria-hidden />
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute right-1 bottom-1 size-2 rounded-full ring-2 ring-sidebar",
+                  HIGHLIGHT_SOLID[colorFilter],
+                )}
+              />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            Showing {COLOR_NAMES[colorFilter].toLowerCase()} only. Click to show all.
           </TooltipContent>
         </Tooltip>
       )}
