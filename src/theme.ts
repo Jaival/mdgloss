@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -7,14 +7,17 @@ export type Theme = Exclude<ThemeSetting, "system">;
 
 export type AccentSetting = "cobalt" | "signal" | "mono";
 export type LayoutMode = "rail" | "classic";
+export type TextSize = "small" | "medium" | "large";
 
 const THEME_STORAGE_KEY = "mdgloss.theme";
 const ACCENT_STORAGE_KEY = "mdgloss.accent";
 const LAYOUT_STORAGE_KEY = "mdgloss.layout";
+const TEXT_SIZE_STORAGE_KEY = "mdgloss.textSize";
 
 const THEME_ORDER: ThemeSetting[] = ["system", "light", "dark", "sepia"];
 const ACCENT_ORDER: AccentSetting[] = ["cobalt", "signal", "mono"];
 const LAYOUT_ORDER: LayoutMode[] = ["rail", "classic"];
+const TEXT_SIZE_ORDER: TextSize[] = ["small", "medium", "large"];
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function isThemeSetting(value: string): value is ThemeSetting {
@@ -27,6 +30,10 @@ export function isAccentSetting(value: string): value is AccentSetting {
 
 export function isLayoutMode(value: string): value is LayoutMode {
   return (LAYOUT_ORDER as string[]).includes(value);
+}
+
+export function isTextSize(value: string): value is TextSize {
+  return (TEXT_SIZE_ORDER as string[]).includes(value);
 }
 
 /** The theme a setting shows. Only "system" depends on the OS. */
@@ -52,6 +59,11 @@ export function parseAccent(stored: string | null): AccentSetting {
 /** A stored layout mode, or "rail" (new Gloss Rail layout) when nothing or unknown is stored. */
 export function parseLayout(stored: string | null): LayoutMode {
   return stored !== null && isLayoutMode(stored) ? stored : "rail";
+}
+
+/** A stored text size, or "medium" when nothing (or something unknown) is stored. */
+export function parseTextSize(stored: string | null): TextSize {
+  return stored !== null && isTextSize(stored) ? stored : "medium";
 }
 
 /**
@@ -121,4 +133,19 @@ export function useLayout() {
   }, [layout]);
 
   return { layout, setLayout };
+}
+
+/** Persisted size of the document's text: [data-text-size] on <html> sets --reader-size. */
+export function useTextSize() {
+  const [textSize, setTextSize] = useState(() =>
+    parseTextSize(localStorage.getItem(TEXT_SIZE_STORAGE_KEY)),
+  );
+
+  // Before the paint, so App can bring the reading place back in the same frame.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.textSize = textSize;
+    localStorage.setItem(TEXT_SIZE_STORAGE_KEY, textSize);
+  }, [textSize]);
+
+  return { textSize, setTextSize };
 }

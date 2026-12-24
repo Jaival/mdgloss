@@ -65,7 +65,14 @@ import { useFonts } from "./fonts/useFonts";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { Outline } from "./sidebar/Outline";
 import { SidebarTabs } from "./sidebar/SidebarTabs";
-import { useAccent, useLayout, useTheme, type ThemeSetting } from "./theme";
+import {
+  useAccent,
+  useLayout,
+  useTextSize,
+  useTheme,
+  type TextSize,
+  type ThemeSetting,
+} from "./theme";
 import { useUpdate } from "./updates";
 import "./markdown/markdown.css";
 
@@ -118,6 +125,7 @@ function App({ platform }: { platform: Platform }) {
   const theme = useTheme();
   const { accent, setAccent } = useAccent();
   const { layout, setLayout } = useLayout();
+  const { textSize, setTextSize } = useTextSize();
   const fonts = useFonts();
   const { mode, setMode } = useReaderMode();
   const focus = mode === "focus";
@@ -532,17 +540,16 @@ function App({ platform }: { platform: Platform }) {
     if (mark) setCommenting({ type: "highlight", id, anchor: mark });
   }
 
-  /** The block at the top of the reader and its offset, kept across a mode switch. */
+  /** The block at the top of the reader and its offset, kept while the text reflows. */
   const readingPlace = useRef<{ block: Element; offset: number } | null>(null);
 
   /**
-   * The sidebar and margin come and go, so the text reflows: remember the block
-   * at the top of the reader and bring it back after the switch. At the start of
-   * the document it stays there, with the masthead in view. The toolbar is placed
-   * for the old layout, so it closes.
+   * Call before a change that reflows the text (a mode switch, which takes the
+   * sidebar and margin away, or a new text size): the block at the top of the
+   * reader comes back after it. At the start of the document it stays there, with
+   * the masthead in view. The toolbar is placed for the old layout, so it closes.
    */
-  function switchMode(next: ReaderMode) {
-    if (next === mode) return;
+  function keepReadingPlace() {
     setToolbar(null);
     const root = readerRef.current;
     const rootTop = root ? visibleTop(root) : 0;
@@ -553,7 +560,18 @@ function App({ platform }: { platform: Platform }) {
       block && root?.scrollTop
         ? { block, offset: block.getBoundingClientRect().top - rootTop }
         : null;
+  }
+
+  function switchMode(next: ReaderMode) {
+    if (next === mode) return;
+    keepReadingPlace();
     setMode(next);
+  }
+
+  function changeTextSize(next: TextSize) {
+    if (next === textSize) return;
+    keepReadingPlace();
+    setTextSize(next);
   }
 
   useLayoutEffect(() => {
@@ -563,7 +581,7 @@ function App({ platform }: { platform: Platform }) {
     if (!place || !root || !place.block.isConnected) return;
     const rootTop = visibleTop(root);
     root.scrollTop += place.block.getBoundingClientRect().top - rootTop - place.offset;
-  }, [mode]);
+  }, [mode, textSize]);
 
   const notesShown = doc !== null && notesOpen;
   const overlayOpen =
@@ -671,6 +689,10 @@ function App({ platform }: { platform: Platform }) {
       case "theme-dark":
       case "theme-sepia":
         return theme.setSetting(command.slice("theme-".length) as ThemeSetting);
+      case "text-size-small":
+      case "text-size-medium":
+      case "text-size-large":
+        return changeTextSize(command.slice("text-size-".length) as TextSize);
     }
   }
 
@@ -732,7 +754,9 @@ function App({ platform }: { platform: Platform }) {
               focus
                 ? // Room for the ticks at the right edge, clear of the comment markers.
                   "@max-4xl:pr-6"
-                : "mx-auto grid max-w-[calc(var(--reader-measure)+20rem)] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:pr-4"
+                : // The measure is in ch, so the grid needs the text's size. Its other 21rem are
+                  // the text's side padding, the margin and the space after it.
+                  "mx-auto grid max-w-[calc(var(--reader-measure)+21rem)] text-(length:--reader-size) @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:pr-4"
             }
           >
             <div className="min-w-0">
@@ -904,6 +928,7 @@ function App({ platform }: { platform: Platform }) {
         headings={doc ? headings : null}
         highlights={listed}
         theme={theme.setting}
+        textSize={textSize}
         focus={focus}
         onShowFile={(path) => run(() => showFile(path))}
         onShowHeading={(offset) =>
@@ -920,6 +945,8 @@ function App({ platform }: { platform: Platform }) {
         onOpenChange={setSettingsOpen}
         theme={theme.setting}
         onThemeChange={theme.setSetting}
+        textSize={textSize}
+        onTextSizeChange={changeTextSize}
         accent={accent}
         onAccentChange={setAccent}
         layout={layout}
