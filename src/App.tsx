@@ -58,6 +58,7 @@ import { DocumentMasthead } from "./rail/DocumentMasthead";
 import { GlossSpine } from "./rail/GlossSpine";
 import { IconRail, type RailPane } from "./rail/IconRail";
 import { RailSidebar } from "./rail/RailSidebar";
+import { TitleBar } from "./titlebar/TitleBar";
 import { UndoToast } from "./rail/UndoToast";
 import { toSourceSelection, type SourceSelection } from "./selection/sourceSelection";
 import { useFonts } from "./fonts/useFonts";
@@ -98,7 +99,7 @@ interface DeletedHighlight {
 
 /** `platform` is fixed for the app's lifetime: the desktop app or the web demo. */
 function App({ platform }: { platform: Platform }) {
-  const { fs, annotationStore, allowImages } = platform;
+  const { fs, annotationStore, allowImages, windowFrame } = platform;
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [doc, setDoc] = useState<OpenDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -174,6 +175,13 @@ function App({ platform }: { platform: Platform }) {
       ),
     [headings, placement],
   );
+
+  const fileName = doc ? baseName(doc.path) : null;
+
+  // The taskbar and the native title bar (macOS, Linux) show the open file too.
+  useEffect(() => {
+    void platform.setTitle(fileName ? `${fileName} — mdgloss` : "mdgloss");
+  }, [platform, fileName]);
 
   // Start each newly opened file at the top.
   useEffect(() => {
@@ -706,7 +714,7 @@ function App({ platform }: { platform: Platform }) {
       </div>
       {focus && (
         <FocusChrome
-          fileName={doc ? baseName(doc.path) : null}
+          fileName={fileName}
           highlights={listed}
           words={words}
           error={headerError}
@@ -719,7 +727,7 @@ function App({ platform }: { platform: Platform }) {
       )}
       {isRail && !focus && (
         <CommandDock
-          fileName={doc ? baseName(doc.path) : null}
+          fileName={fileName}
           highlightCount={listed.length}
           orphanedCount={placement.orphaned.length}
           onOpenPalette={() => setPaletteOpen(true)}
@@ -828,44 +836,47 @@ function App({ platform }: { platform: Platform }) {
     };
 
     return (
-      <div className="flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
-        {!focus && (
-          <>
-            <IconRail
-              activePane={railPane}
-              sidebarOpen={railSidebarOpen}
-              onSelectPane={selectRailPane}
-              hasDocument={doc !== null}
-              notesOpen={notesOpen}
-              onToggleNotes={() => setNotesOpen((open) => !open)}
-              onEnterFocus={() => switchMode("focus")}
-              theme={theme.setting}
-              onThemeChange={theme.setSetting}
-              onOpenSettings={() => setSettingsOpen(true)}
-              updateVersion={appUpdate.ready?.version ?? null}
-              onInstallUpdate={() => run(appUpdate.install)}
-            />
-            {!isMobile && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
-            {isMobile && (
-              <Sheet open={railSidebarOpen} onOpenChange={setRailSidebarOpen}>
-                <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
-                  <SheetTitle className="sr-only">Navigation</SheetTitle>
-                  <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0" />
-                </SheetContent>
-              </Sheet>
-            )}
-            {doc && (
-              <GlossSpine
-                highlights={listed}
-                colorFilter={activeColorFilter}
-                scrollRoot={readerRef}
-                article={articleRef}
-                onSelectHighlight={goToHighlight}
+      <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+        {windowFrame && <TitleBar frame={windowFrame} fileName={fileName} />}
+        <div className="flex min-h-0 flex-1">
+          {!focus && (
+            <>
+              <IconRail
+                activePane={railPane}
+                sidebarOpen={railSidebarOpen}
+                onSelectPane={selectRailPane}
+                hasDocument={doc !== null}
+                notesOpen={notesOpen}
+                onToggleNotes={() => setNotesOpen((open) => !open)}
+                onEnterFocus={() => switchMode("focus")}
+                theme={theme.setting}
+                onThemeChange={theme.setSetting}
+                onOpenSettings={() => setSettingsOpen(true)}
+                updateVersion={appUpdate.ready?.version ?? null}
+                onInstallUpdate={() => run(appUpdate.install)}
               />
-            )}
-          </>
-        )}
-        <main className="relative flex min-w-0 flex-1 flex-col">{readerArea}</main>
+              {!isMobile && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
+              {isMobile && (
+                <Sheet open={railSidebarOpen} onOpenChange={setRailSidebarOpen}>
+                  <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+                    <SheetTitle className="sr-only">Navigation</SheetTitle>
+                    <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0" />
+                  </SheetContent>
+                </Sheet>
+              )}
+              {doc && (
+                <GlossSpine
+                  highlights={listed}
+                  colorFilter={activeColorFilter}
+                  scrollRoot={readerRef}
+                  article={articleRef}
+                  onSelectHighlight={goToHighlight}
+                />
+              )}
+            </>
+          )}
+          <main className="relative flex min-w-0 flex-1 flex-col">{readerArea}</main>
+        </div>
         {overlays}
       </div>
     );
@@ -926,6 +937,7 @@ function App({ platform }: { platform: Platform }) {
       )}
 
       <SidebarInset className="min-w-0">
+        {focus && windowFrame && <TitleBar frame={windowFrame} fileName={fileName} />}
         {!focus && (
           <Header
             path={doc?.path ?? null}
@@ -943,6 +955,7 @@ function App({ platform }: { platform: Platform }) {
             highlightCount={listed.length}
             orphaned={placement.orphaned}
             onDeleteOrphan={removeHighlight}
+            windowFrame={windowFrame}
           />
         )}
 
