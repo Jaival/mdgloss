@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Hash, Terminal } from "lucide-react";
 import {
   Command,
@@ -8,10 +8,11 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/components/ui/command";
 import { isPaletteShortcut, isTextEntry } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_FILL } from "../annotations/colors";
+import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import type { Highlight } from "../annotations/types";
 import type { TreeNode } from "../files/tree";
 import type { ThemeSetting } from "../theme";
@@ -35,6 +36,8 @@ interface CommandPaletteProps {
   onShowHeading: (offset: number) => void;
   onShowHighlight: (id: string) => void;
   onCommand: (command: CommandId) => void;
+  /** Move the keyboard to the reader, after a pick that showed something in it. */
+  onFocusReader: () => void;
 }
 
 /**
@@ -53,8 +56,11 @@ export function CommandPalette({
   onShowHeading,
   onShowHighlight,
   onCommand,
+  onFocusReader,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
+  /** Set when the pick moved the reader, which then gets the focus instead of the old element. */
+  const moved = useRef(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -92,6 +98,7 @@ export function CommandPalette({
 
   function select(item: PaletteItem) {
     changeOpen(false);
+    moved.current = item.kind !== "command" || item.command === "toggle-focus";
     switch (item.kind) {
       case "heading":
         onShowHeading(item.offset);
@@ -114,6 +121,12 @@ export function CommandPalette({
       onOpenChange={changeOpen}
       title="Command palette"
       description="Jump to a heading, file or note, or run a command."
+      onCloseAutoFocus={(event) => {
+        if (!moved.current) return;
+        moved.current = false;
+        event.preventDefault();
+        onFocusReader();
+      }}
     >
       <Command shouldFilter={false}>
         <CommandInput
@@ -139,7 +152,7 @@ export function CommandPalette({
                   {item.kind === "note" && (
                     <span
                       aria-hidden
-                      className={cn("size-2 shrink-0 rounded-full", HIGHLIGHT_FILL[item.color])}
+                      className={cn("size-2 shrink-0 rounded-full", HIGHLIGHT_SOLID[item.color])}
                     />
                   )}
                   {item.kind === "command" && <Terminal />}
@@ -148,6 +161,9 @@ export function CommandPalette({
                     <span className="ml-auto max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">
                       {item.detail}
                     </span>
+                  )}
+                  {item.kind === "command" && item.shortcut && (
+                    <CommandShortcut>{item.shortcut}</CommandShortcut>
                   )}
                 </CommandItem>
               ))}

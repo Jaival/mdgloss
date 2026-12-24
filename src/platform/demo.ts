@@ -31,4 +31,8 @@ export const demoPlatform: Platform = {
     throw new Error("The demo has no file manager.");
   },
   updates: false,
+  setTitle: async (title) => {
+    document.title = title;
+  },
+  windowFrame: null,
 };

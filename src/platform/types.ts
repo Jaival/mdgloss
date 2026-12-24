@@ -8,6 +8,19 @@ export interface LastOpen {
 }
 
 /**
+ * The window buttons when the app draws its own title bar (Windows), where
+ * the OS frame is turned off (src-tauri/tauri.windows.conf.json).
+ */
+export interface WindowFrame {
+  minimize(): Promise<void>;
+  toggleMaximize(): Promise<void>;
+  close(): Promise<void>;
+  isMaximized(): Promise<boolean>;
+  /** Calls back after each resize; resolves to a function that stops it. */
+  onResized(callback: () => void): Promise<() => void>;
+}
+
+/**
  * Everything App needs from where it runs: the desktop app (platform/tauri.ts)
  * or the web demo (platform/demo.ts).
  */
@@ -32,4 +45,8 @@ export interface Platform {
   reveal(path: string): Promise<void>;
   /** Whether the app checks for and installs updates (see useUpdate). */
   updates: boolean;
+  /** Sets the window title, shown in the taskbar and the native title bar. */
+  setTitle(title: string): Promise<void>;
+  /** Set when the app draws its own title bar; null when the OS draws it. */
+  windowFrame: WindowFrame | null;
 }

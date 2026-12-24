@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { appDataDir } from "@tauri-apps/api/path";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { AppDataStore, LocalAnnotationStore, SidecarStore } from "../annotations/store";
@@ -10,6 +11,7 @@ import { resolveImage } from "../markdown/links";
 import type { LastOpen, Platform } from "./types";
 
 const fs = new TauriFileSystem();
+const appWindow = getCurrentWindow();
 
 /** The desktop app. */
 export const tauriPlatform: Platform = {
@@ -35,6 +37,17 @@ export const tauriPlatform: Platform = {
   openUrl,
   reveal: revealItemInDir,
   updates: true,
+  setTitle: (title) => appWindow.setTitle(title),
+  // Only Windows turns the OS frame off (tauri.windows.conf.json); macOS and Linux keep theirs.
+  windowFrame: /windows/i.test(navigator.userAgent)
+    ? {
+        minimize: () => appWindow.minimize(),
+        toggleMaximize: () => appWindow.toggleMaximize(),
+        close: () => appWindow.close(),
+        isMaximized: () => appWindow.isMaximized(),
+        onResized: (callback) => appWindow.onResized(callback),
+      }
+    : null,
 };
 
 /** The renderer URL-encodes srcs ("a%20b.png"); the vault search needs the file name. */

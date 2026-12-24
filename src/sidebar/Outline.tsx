@@ -5,6 +5,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { focusReader } from "../focus/reader";
 import { headingInView, type Heading } from "../markdown/headings";
 
 /** A heading counts as in view once its top passes this far below the reader's top. */
@@ -68,6 +69,7 @@ export function Outline({ headings, counts, scrollRoot }: OutlineProps) {
       block: "start",
       behavior: still ? "auto" : "smooth",
     });
+    focusReader(scrollRoot.current);
   }
 
   return (

@@ -65,6 +65,7 @@ function TreeItem({ node, selectedPath, onSelect }: TreeItemProps) {
       <SidebarMenuButton
         isActive={selected}
         aria-current={selected ? "page" : undefined}
+        className="data-active:font-semibold data-active:shadow-[inset_2px_0_0_var(--primary)]"
         title={node.path}
         onClick={() => onSelect(node.path)}
       >

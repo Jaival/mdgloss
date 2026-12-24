@@ -70,3 +70,14 @@ export function headingInView(tops: readonly number[], line: number): number {
   }
   return current;
 }
+
+/** "1. Setup", "2) Setup", "3: Setup" or "1.2 Setup", but not "2024 review" or "5 reasons". */
+const OWN_NUMBER = /^\d+(?:(?:\.\d+)*[.):]|(?:\.\d+)+)\s/;
+
+/**
+ * Whether the document numbers its own H2 sections, so the reader shouldn't add
+ * numbers too. One numbered heading decides for all: two schemes never mix.
+ */
+export function numbersOwnSections(headings: readonly Heading[]): boolean {
+  return headings.some((h) => h.depth === 2 && OWN_NUMBER.test(h.text));
+}

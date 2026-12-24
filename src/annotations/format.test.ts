@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyAnnotations, parseAnnotations, serializeAnnotations } from "./format";
+import { emptyAnnotations, parseAnnotations, serializeAnnotations, stripMarkdown } from "./format";
 import type { Highlight } from "./types";
 
 const highlight: Highlight = {
@@ -93,5 +93,17 @@ describe("annotation file format", () => {
 
   it("ends the file with a newline", () => {
     expect(serializeAnnotations(emptyAnnotations("a.md")).endsWith("}\n")).toBe(true);
+  });
+});
+
+describe("stripMarkdown", () => {
+  it("strips emphasis, code, links, and heading markers while keeping snake_case intact", () => {
+    expect(stripMarkdown("A _process_ is a program in **execution**.")).toBe(
+      "A process is a program in execution.",
+    );
+    expect(stripMarkdown("See [docs](https://example.com) for `task_struct` details.")).toBe(
+      "See docs for task_struct details.",
+    );
+    expect(stripMarkdown("## Heading\n> quoted ~~old~~ text")).toBe("Heading quoted old text");
   });
 });

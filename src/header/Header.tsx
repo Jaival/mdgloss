@@ -25,6 +25,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { MOD_KEY } from "@/lib/keys";
+import { cn } from "@/lib/utils";
+import type { WindowFrame } from "../platform/types";
+import { WindowControls } from "../titlebar/WindowControls";
 import { OrphanList } from "../annotations/OrphanList";
 import type { Highlight } from "../annotations/types";
 import { isThemeSetting, type ThemeSetting } from "../theme";
@@ -52,18 +56,16 @@ interface HeaderProps {
   /** Highlights whose text couldn't be found in the file. */
   orphaned: Highlight[];
   onDeleteOrphan: (id: string) => void;
+  /** Set when the app draws its own title bar: the header then is the title bar. */
+  windowFrame: WindowFrame | null;
 }
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: BookOpen };
 
-/** A small rounded label in the header (docs/DESIGN.md section 8). */
-const CHIP =
-  "flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs [&_svg]:size-3.5";
-
 /**
- * The reader's header (docs/DESIGN.md sections 5 and 8): sidebar toggle,
- * breadcrumb, highlight and orphan chips, then the update, notes, focus-mode,
- * theme and settings buttons.
+ * The classic layout's header (docs/DESIGN.md sections 5 and 8): sidebar toggle,
+ * breadcrumb, static highlight count, interactive orphan trigger, then the
+ * update, notes, focus-mode, theme and settings buttons.
  */
 export function Header({
   path,
@@ -81,12 +83,19 @@ export function Header({
   highlightCount,
   orphaned,
   onDeleteOrphan,
+  windowFrame,
 }: HeaderProps) {
   const ThemeIcon = THEME_ICONS[theme];
   const crumb = path ? breadcrumb(path, root) : null;
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+    <header
+      data-tauri-drag-region
+      className={cn(
+        "flex h-12 min-w-0 shrink-0 items-center gap-1.5 overflow-hidden border-b px-2.5 sm:gap-2 sm:px-3",
+        windowFrame && "pr-0 sm:pr-0",
+      )}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <SidebarTrigger aria-label="Toggle sidebar" />
@@ -94,12 +103,27 @@ export function Header({
         <TooltipContent>
           Toggle sidebar{" "}
           <KbdGroup>
-            <Kbd>Ctrl</Kbd>
+            <Kbd>{MOD_KEY}</Kbd>
             <Kbd>B</Kbd>
           </KbdGroup>
         </TooltipContent>
       </Tooltip>
-      <Separator orientation="vertical" className="h-4" />
+      <Separator orientation="vertical" className="h-4 self-center" />
+      {windowFrame && (
+        <>
+          <span className="pointer-events-none shrink-0 text-sm font-medium select-none">
+            mdgloss
+          </span>
+          {crumb && (
+            <span
+              className="pointer-events-none shrink-0 text-sm text-muted-foreground"
+              aria-hidden
+            >
+              —
+            </span>
+          )}
+        </>
+      )}
       {crumb ? (
         <nav
           aria-label="Breadcrumb"
@@ -107,7 +131,7 @@ export function Header({
           title={path ?? undefined}
         >
           {crumb.folders.length > 0 && (
-            <span className="min-w-0 shrink-[4] truncate pr-1 text-muted-foreground">
+            <span className="hidden min-w-0 shrink-[4] truncate pr-1 text-muted-foreground sm:inline">
               {crumb.folders.join(" / ")} /
             </span>
           )}
@@ -116,7 +140,7 @@ export function Header({
           </span>
         </nav>
       ) : (
-        <span className="text-sm text-muted-foreground">mdgloss</span>
+        !windowFrame && <span className="truncate text-sm text-muted-foreground">mdgloss</span>
       )}
       {path && appStorage && (
         <Tooltip>
@@ -140,9 +164,9 @@ export function Header({
           {error}
         </span>
       )}
-      <span className="ml-auto" />
+      <span data-tauri-drag-region className="ml-auto self-stretch" />
       {path && highlightCount > 0 && (
-        <span className={CHIP}>
+        <span className="hidden shrink-0 items-center gap-1 px-1.5 text-xs text-muted-foreground sm:flex [&_svg]:size-3.5">
           <Highlighter aria-hidden />
           {countLabel(highlightCount, "highlight", "highlights")}
         </span>
@@ -152,10 +176,11 @@ export function Header({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={`${CHIP} text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring`}
+              className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5"
             >
               <Unlink aria-hidden />
-              {orphaned.length} not found
+              <span>{orphaned.length}</span>
+              <span className="hidden sm:inline">not found</span>
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -182,7 +207,8 @@ export function Header({
       {updateVersion && (
         <Button variant="outline" size="sm" className="shrink-0" onClick={onInstallUpdate}>
           <Download data-icon="inline-start" />
-          Restart to update to {updateVersion}
+          <span className="hidden md:inline">Restart to update to {updateVersion}</span>
+          <span className="md:hidden">Update</span>
         </Button>
       )}
       {path && (
@@ -190,7 +216,7 @@ export function Header({
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label="Toggle notes"
               aria-pressed={notesOpen}
               onClick={onToggleNotes}
@@ -203,21 +229,27 @@ export function Header({
       )}
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Enter focus mode" onClick={onEnterFocus}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Enter focus mode"
+            disabled={!path}
+            onClick={onEnterFocus}
+          >
             <BookOpen />
           </Button>
         </TooltipTrigger>
         <TooltipContent>
           Focus mode{" "}
           <KbdGroup>
-            <Kbd>Ctrl</Kbd>
+            <Kbd>{MOD_KEY}</Kbd>
             <Kbd>.</Kbd>
           </KbdGroup>
         </TooltipContent>
       </Tooltip>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Theme">
+          <Button variant="ghost" size="icon-sm" aria-label="Theme">
             <ThemeIcon />
           </Button>
         </DropdownMenuTrigger>
@@ -248,12 +280,19 @@ export function Header({
       </DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Settings" onClick={onOpenSettings}>
+          <Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={onOpenSettings}>
             <Settings />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Settings</TooltipContent>
+        <TooltipContent>
+          Settings{" "}
+          <KbdGroup>
+            <Kbd>{MOD_KEY}</Kbd>
+            <Kbd>,</Kbd>
+          </KbdGroup>
+        </TooltipContent>
       </Tooltip>
+      {windowFrame && <WindowControls frame={windowFrame} className="ml-1" />}
     </header>
   );
 }
