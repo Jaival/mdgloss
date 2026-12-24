@@ -26,6 +26,9 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MOD_KEY } from "@/lib/keys";
+import { cn } from "@/lib/utils";
+import type { WindowFrame } from "../platform/types";
+import { WindowControls } from "../titlebar/WindowControls";
 import { OrphanList } from "../annotations/OrphanList";
 import type { Highlight } from "../annotations/types";
 import { isThemeSetting, type ThemeSetting } from "../theme";
@@ -53,6 +56,8 @@ interface HeaderProps {
   /** Highlights whose text couldn't be found in the file. */
   orphaned: Highlight[];
   onDeleteOrphan: (id: string) => void;
+  /** Set when the app draws its own title bar: the header then is the title bar. */
+  windowFrame: WindowFrame | null;
 }
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: BookOpen };
@@ -78,12 +83,19 @@ export function Header({
   highlightCount,
   orphaned,
   onDeleteOrphan,
+  windowFrame,
 }: HeaderProps) {
   const ThemeIcon = THEME_ICONS[theme];
   const crumb = path ? breadcrumb(path, root) : null;
 
   return (
-    <header className="flex h-12 min-w-0 shrink-0 items-center gap-1.5 overflow-hidden border-b px-2.5 sm:gap-2 sm:px-3">
+    <header
+      data-tauri-drag-region
+      className={cn(
+        "flex h-12 min-w-0 shrink-0 items-center gap-1.5 overflow-hidden border-b px-2.5 sm:gap-2 sm:px-3",
+        windowFrame && "pr-0 sm:pr-0",
+      )}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <SidebarTrigger aria-label="Toggle sidebar" />
@@ -97,6 +109,21 @@ export function Header({
         </TooltipContent>
       </Tooltip>
       <Separator orientation="vertical" className="h-4 self-center" />
+      {windowFrame && (
+        <>
+          <span className="pointer-events-none shrink-0 text-sm font-medium select-none">
+            mdgloss
+          </span>
+          {crumb && (
+            <span
+              className="pointer-events-none shrink-0 text-sm text-muted-foreground"
+              aria-hidden
+            >
+              —
+            </span>
+          )}
+        </>
+      )}
       {crumb ? (
         <nav
           aria-label="Breadcrumb"
@@ -113,7 +140,7 @@ export function Header({
           </span>
         </nav>
       ) : (
-        <span className="truncate text-sm text-muted-foreground">mdgloss</span>
+        !windowFrame && <span className="truncate text-sm text-muted-foreground">mdgloss</span>
       )}
       {path && appStorage && (
         <Tooltip>
@@ -137,7 +164,7 @@ export function Header({
           {error}
         </span>
       )}
-      <span className="ml-auto" />
+      <span data-tauri-drag-region className="ml-auto self-stretch" />
       {path && highlightCount > 0 && (
         <span className="hidden shrink-0 items-center gap-1 px-1.5 text-xs text-muted-foreground sm:flex [&_svg]:size-3.5">
           <Highlighter aria-hidden />
@@ -265,6 +292,7 @@ export function Header({
           </KbdGroup>
         </TooltipContent>
       </Tooltip>
+      {windowFrame && <WindowControls frame={windowFrame} className="ml-1" />}
     </header>
   );
 }
