@@ -343,18 +343,22 @@
 
 .markdown-body mark.highlight-yellow {
   background: var(--highlight-yellow);
+  --mark-line: var(--highlight-yellow-solid);
 }
 
 .markdown-body mark.highlight-green {
   background: var(--highlight-green);
+  --mark-line: var(--highlight-green-solid);
 }
 
 .markdown-body mark.highlight-pink {
   background: var(--highlight-pink);
+  --mark-line: var(--highlight-pink-solid);
 }
 
 .markdown-body mark.highlight-purple {
   background: var(--highlight-purple);
+  --mark-line: var(--highlight-purple-solid);
 }
 
 /* Non-matching highlights when a color filter pill is active: strip the wash
@@ -362,6 +366,17 @@
 .markdown-body mark.highlight[data-dimmed] {
   background: transparent;
   box-shadow: inset 0 -1.5px 0 var(--border);
+}
+
+/* The pointer or the focus is on this highlight or on its note (MarginNotes.tsx). */
+.markdown-body mark.highlight[data-linked] {
+  box-shadow: inset 0 -2px 0 var(--mark-line);
+}
+
+/* The selection a comment is being written on (App.tsx). It looks like the
+   highlight it becomes when the comment is saved. */
+::highlight(commenting) {
+  background-color: var(--highlight-yellow);
 }
 
 /* Numbered 01 / 02 / 03 H2 section counters for the Gloss Rail layout.
@@ -411,8 +426,8 @@
   }
 }
 
-/* The highlight the toolbar is editing. */
-.markdown-body mark.highlight[data-active] {
+/* The highlight the toolbar is editing, or the one the keyboard is on. */
+.markdown-body mark.highlight:is([data-active], :focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }

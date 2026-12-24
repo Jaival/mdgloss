@@ -6,9 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MOD_KEY } from "@/lib/keys";
 
 /** Something on screen to sit next to: a highlight's <mark> or a selection's Range. */
-export interface Anchor {
-  getBoundingClientRect(): DOMRect;
-}
+export type Anchor = HTMLElement | Range;
 
 interface CommentPopoverProps {
   /** Measured on every frame, so the popover follows its text while the reader scrolls. */
@@ -19,18 +17,27 @@ interface CommentPopoverProps {
   onSave: (comment: string | null) => void;
   /** Called on Esc or Cancel: the draft is dropped. */
   onCancel: () => void;
+  /** Called after it closed, unless a click elsewhere closed it: that click has the focus. */
+  onReturnFocus: () => void;
 }
 
 /**
  * Edits one highlight's comment (docs/DESIGN.md section 8). The draft stays here
  * until the popover closes, so a comment is one save, not one per keystroke.
  */
-export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPopoverProps) {
+export function CommentPopover({
+  anchor,
+  comment,
+  onSave,
+  onCancel,
+  onReturnFocus,
+}: CommentPopoverProps) {
   const [draft, setDraft] = useState(comment ?? "");
   const virtualRef = useRef(anchor);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const discard = useRef(false);
   const closed = useRef(false);
+  const clickedElsewhere = useRef(false);
 
   function close() {
     if (closed.current) return;
@@ -61,6 +68,13 @@ export function CommentPopover({ anchor, comment, onSave, onCancel }: CommentPop
         }}
         onEscapeKeyDown={() => {
           discard.current = true;
+        }}
+        onInteractOutside={() => {
+          clickedElsewhere.current = true;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (!clickedElsewhere.current) onReturnFocus();
         }}
       >
         <label htmlFor="comment" className="text-xs font-medium text-foreground">

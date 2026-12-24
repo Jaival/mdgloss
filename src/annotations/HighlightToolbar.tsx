@@ -22,6 +22,8 @@ interface HighlightToolbarProps {
   onComment: () => void;
   /** Shown only when editing an existing highlight. */
   onDelete?: () => void;
+  /** Opened with the keyboard: the first button to press takes the focus. */
+  autoFocus?: boolean;
   onDismiss: () => void;
 }
 
@@ -37,6 +39,7 @@ export function HighlightToolbar({
   commented,
   onComment,
   onDelete,
+  autoFocus,
   onDismiss,
 }: HighlightToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -51,6 +54,11 @@ export function HighlightToolbar({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    // The current colour, so pressing Enter again changes nothing.
+    if (autoFocus) toolbarRef.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+  }, [autoFocus]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

@@ -41,6 +41,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 - Open a file and press `Page Down` before you click anything: the document scrolls.
 - Open the command palette (`Cmd+K` or the search icon on the left rail) and check that shortcuts show `Cmd` (`Cmd+K`, `Cmd+,`, `Cmd+.`).
 - Try **Focus mode** (`Cmd+.` or the rail icon): press `Esc` or click **Exit** to leave.
+- Make the window as narrow as it goes: the sidebar closes and the text keeps its width. Click **Sections** on the left rail: the list opens over the text, and closes when you pick a heading. Make the window wide again: the sidebar is back.
 
 ## 4. Highlights
 
@@ -52,17 +53,18 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
    - Across two cells of the table.
    - A few words in the code block.
    - Triple-click a paragraph and highlight it.
-3. Click a highlight. Press `1`, `2`, `3`, `4` to change its colour. Press `Delete` to remove one — a floating **Undo** bar should appear at the bottom; click **Undo** or press `Cmd+Z` to restore it, then delete it again. Press `Esc` to close the toolbar.
+3. Click a highlight. Press `1`, `2`, `3`, `4` to change its colour. Press `Delete` to remove one — a floating **Undo** bar should appear at the bottom; click **Undo** or press `Cmd+Z` to restore it, then delete it again. Wait until the bar is gone and press `Cmd+Z`: the highlight still comes back. Press `Esc` to close the toolbar.
+   - Without the mouse: press `Tab` until a highlight has an outline, press `Enter`, pick a colour with `1` to `4`. The outline is back on the highlight, and `Page Down` scrolls.
 4. Check the vertical **Gloss Spine** to the left of the text: each highlight appears as a coloured tick you can click to jump to it. Where two ticks nearly touch, click twice: the second click goes to the next highlight. Use the colour filter pills above the document title to filter by one colour. Scroll down: a **Clear filter** button with a dot in that colour is on the left rail. Click it to show all highlights again.
 5. Open `week2/notes.md` and highlight something there too.
 6. In Finder, the `mdgloss check ö` folder should now have a hidden `.mdgloss` folder (press `Cmd+Shift+.` to show hidden files). So should `week2`.
 
-## 5. Comments and notes
+## 5. Comments
 
 1. Click a highlight and press `C` (or the comment button). Type a comment and press `Cmd+Enter`.
-2. The highlight gets a small comment mark in the right margin.
-3. Select new text and press `C` right away: you can comment, and it becomes a yellow highlight.
-4. Open the notes panel from the left rail (or press `N`; in Classic layout, use the button at the top). It lists your highlights in order. Click one: the page scrolls to it. Use its menu to edit a comment and to delete a highlight — if you delete one while the panel is open (including in a narrow window), the **Undo** bar should stay visible above the panel and restore it on click or `Cmd+Z`.
+2. The comment appears in the right margin, with a line to its highlight (a small comment mark instead when the window is narrow). Point at the comment: its highlight is underlined. Point at the highlight: its comment is marked.
+3. Select new text and press `C` right away: you can comment, and it becomes a yellow highlight. The text stays marked while you type.
+4. Open the highlights list from the left rail (or press `N`; in Classic layout, use the button at the top). It lists your highlights in order. Click one: the page scrolls to it. Use its menu to edit a comment and to delete a highlight — if you delete one while the list is open (including in a narrow window), the **Undo** bar should stay visible above the list and restore it on click or `Cmd+Z`.
 
 ## 6. Does it remember?
 
@@ -74,7 +76,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 Open `lecture.md` in another editor (TextEdit works: right-click the file → **Open With → TextEdit**), with mdgloss showing the same file.
 
 1. Add a new line of text near the top, above one of your highlights, and save. mdgloss should update by itself, and the highlight should stay on the same words.
-2. Change a word inside a highlighted bit and save. An **orphan** pill should appear above the document; clicking it shows the note under **"Text not found"** in the margin (or at the bottom of the notes panel). Undo the change and save: it comes back.
+2. Change a word inside a highlighted bit and save. A **1 not found** pill should appear above the document; clicking it shows the highlight under **"Text not found"** in the margin (or at the bottom of the highlights list). Undo the change and save: it comes back.
 3. In Finder, add a new file `test.md` to the folder, rename it, then delete it. The list on the left should follow each step.
 
 ## 8. Last test (deletes your highlights)

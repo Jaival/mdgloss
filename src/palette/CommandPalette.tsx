@@ -42,7 +42,7 @@ interface CommandPaletteProps {
 
 /**
  * The Ctrl/Cmd+K palette (docs/DESIGN.md section 8): jump to a heading, file or
- * note, or run a command. Item building and filtering live in items.ts.
+ * highlight, or run a command. Item building and filtering live in items.ts.
  */
 export function CommandPalette({
   open,
@@ -120,7 +120,7 @@ export function CommandPalette({
       open={open}
       onOpenChange={changeOpen}
       title="Command palette"
-      description="Jump to a heading, file or note, or run a command."
+      description="Jump to a heading, file or highlight, or run a command."
       onCloseAutoFocus={(event) => {
         if (!moved.current) return;
         moved.current = false;
@@ -130,7 +130,7 @@ export function CommandPalette({
     >
       <Command shouldFilter={false}>
         <CommandInput
-          placeholder="Search headings, files, notes, commands…"
+          placeholder="Search headings, files, highlights, commands…"
           value={query}
           onValueChange={setQuery}
         />

@@ -136,7 +136,7 @@ export function IconRail({
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label="Jump to a heading, file or note"
+            aria-label="Jump to a heading, file or highlight"
             className={RAIL_BTN}
             onClick={onOpenPalette}
           >
@@ -178,7 +178,7 @@ export function IconRail({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label={`Toggle notes (${notesLabel})`}
+              aria-label={`Highlights list (${notesLabel})`}
               aria-pressed={notesOpen}
               className={cn(
                 RAIL_BTN,
@@ -196,7 +196,7 @@ export function IconRail({
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">
-            Notes · {notesLabel} <Kbd>N</Kbd>
+            {notesLabel} <Kbd>N</Kbd>
           </TooltipContent>
         </Tooltip>
       )}

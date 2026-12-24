@@ -3,7 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { COLOR_NAMES, HIGHLIGHT_SOLID } from "../annotations/colors";
 import { HIGHLIGHT_COLORS, type Highlight, type HighlightColor } from "../annotations/types";
-import { breadcrumb, countLabel } from "../header/breadcrumb";
+import { breadcrumb } from "../header/breadcrumb";
 
 interface DocumentMastheadProps {
   path: string;
@@ -22,7 +22,7 @@ interface DocumentMastheadProps {
 /**
  * Document masthead for the Gloss Rail layout (docs/DESIGN.md section 5):
  * breadcrumb, reading metadata, interactive highlight-color filter pills,
- * and an inline orphan pill switching the right margin between notes and orphans.
+ * and an inline "not found" pill that lists the highlights without text in the margin.
  */
 export function DocumentMasthead({
   path,
@@ -69,13 +69,13 @@ export function DocumentMasthead({
               <span
                 className="inline-flex items-center text-muted-foreground"
                 tabIndex={0}
-                aria-label="Annotations kept in app storage"
+                aria-label="Highlights kept in app storage"
               >
                 <HardDrive className="size-3.5" />
               </span>
             </TooltipTrigger>
             <TooltipContent className="max-w-64">
-              This file&apos;s folder can&apos;t be written, so its annotations are kept in the
+              This file&apos;s folder can&apos;t be written, so its highlights are kept in the
               app&apos;s own storage instead of a .mdgloss folder next to it.
             </TooltipContent>
           </Tooltip>
@@ -154,7 +154,7 @@ export function DocumentMasthead({
               onClick={onToggleOrphans}
             >
               <Unlink className="size-3" aria-hidden />
-              <span>{countLabel(orphanedCount, "orphan", "orphans")}</span>
+              <span>{`${orphanedCount} not found`}</span>
             </button>
           )}
         </div>
