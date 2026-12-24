@@ -1,6 +1,6 @@
 [package]
 name = "mdgloss"
-version = "0.0.8"
+version = "0.1.0"
 description = "A reader-first markdown app: highlight, comment and bookmark without touching your files"
 authors = ["Jaival Saija"]
 license = "MIT"
