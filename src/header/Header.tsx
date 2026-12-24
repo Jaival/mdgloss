@@ -8,6 +8,7 @@ import {
   PanelRight,
   Settings,
   Sun,
+  Sunset,
   Unlink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ interface HeaderProps {
   windowFrame: WindowFrame | null;
 }
 
-const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: BookOpen };
+const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: Sunset };
 
 /**
  * The classic layout's header (docs/DESIGN.md sections 5 and 8): sidebar toggle,
@@ -272,7 +273,7 @@ export function Header({
               Dark
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="sepia">
-              <BookOpen />
+              <Sunset />
               Sepia
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>

@@ -156,10 +156,11 @@ function score(item: PaletteItem, words: string[]): number | undefined {
  * The groups filtered by a query, best matches first, each cut to GROUP_LIMIT.
  * With an empty query the headings are never cut: they are the open file's outline.
  * An empty query keeps everything in its original order. Empty groups are dropped.
+ * The files come first when the query matches a file's name, not only its folder.
  */
 export function filterGroups(groups: PaletteGroup[], query: string): PaletteGroup[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return groups.flatMap((group) => {
+  const shown = groups.flatMap((group) => {
     const items =
       words.length === 0
         ? group.items
@@ -175,4 +176,11 @@ export function filterGroups(groups: PaletteGroup[], query: string): PaletteGrou
       ? [{ heading: group.heading, items: keepAll ? items : items.slice(0, GROUP_LIMIT) }]
       : [];
   });
+  const files = shown.find((group) => group.heading === "Files");
+  const named = files?.items.some((file) =>
+    words.every((word) => file.label.toLowerCase().includes(word)),
+  );
+  return files && words.length > 0 && named
+    ? [files, ...shown.filter((group) => group !== files)]
+    : shown;
 }

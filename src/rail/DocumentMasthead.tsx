@@ -21,8 +21,9 @@ interface DocumentMastheadProps {
 
 /**
  * Document masthead for the Gloss Rail layout (docs/DESIGN.md section 5):
- * breadcrumb, reading metadata, interactive highlight-color filter pills,
+ * the file's folders, reading metadata, interactive highlight-color filter pills,
  * and an inline "not found" pill that lists the highlights without text in the margin.
+ * The file's name is in the title bar and marked in the Files pane, so not here.
  */
 export function DocumentMasthead({
   path,
@@ -37,7 +38,7 @@ export function DocumentMasthead({
   marginTab,
   onToggleOrphans,
 }: DocumentMastheadProps) {
-  const crumb = breadcrumb(path, root);
+  const { folders } = breadcrumb(path, root);
   const readMinutes = Math.max(1, Math.round(words / 230));
   const counts: Record<HighlightColor, number> = {
     yellow: 0,
@@ -54,14 +55,12 @@ export function DocumentMasthead({
         className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
         title={path}
       >
-        {crumb.folders.length > 0 && (
+        {folders.length > 0 && (
           <>
-            <strong className="font-semibold text-primary">{crumb.folders.join(" / ")}</strong>
-            <span aria-hidden>/</span>
+            <span>{folders.join(" / ")}</span>
+            <span aria-hidden>·</span>
           </>
         )}
-        <span className="font-medium text-foreground">{crumb.file}</span>
-        <span aria-hidden>·</span>
         <span>{readMinutes} min read</span>
         {appStorage && (
           <Tooltip>

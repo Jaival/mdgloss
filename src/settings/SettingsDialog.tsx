@@ -46,7 +46,7 @@ const ACCENT_OPTIONS: { id: AccentSetting; label: string; swatch: string }[] = [
 ];
 
 const LAYOUT_OPTIONS: { id: LayoutMode; label: string; hint: string }[] = [
-  { id: "rail", label: "New (Gloss Rail)", hint: "Icon rail, spine & leader-line margin" },
+  { id: "rail", label: "Gloss Rail", hint: "Icon rail, spine & leader-line margin" },
   { id: "classic", label: "Classic", hint: "Top header & traditional sidebar" },
 ];
 
@@ -106,9 +106,15 @@ export function SettingsDialog({
                 <ToggleGroupItem
                   key={option.id}
                   value={option.id}
-                  className={cn("h-9 justify-center px-2 text-xs font-medium", ACTIVE_ITEM)}
+                  className={cn(
+                    "h-9 min-w-0 justify-start gap-2 px-2.5 text-xs font-medium",
+                    ACTIVE_ITEM,
+                  )}
                 >
                   {option.label}
+                  {theme === option.id && (
+                    <Check className="ml-auto size-3.5 shrink-0 text-primary" />
+                  )}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -163,7 +169,7 @@ export function SettingsDialog({
                 Layout
               </h3>
               <p className="text-xs text-muted-foreground">
-                Switch between the new Gloss Rail layout and the Classic layout.
+                Switch between the Gloss Rail layout and the Classic layout.
               </p>
             </div>
             <ToggleGroup

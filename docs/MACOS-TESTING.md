@@ -37,10 +37,11 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 - Open **Settings** from the bottom-left rail icon (or press `Cmd+,`):
   - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The macOS title bar should match (light on Light and Sepia, dark on Dark). With **System**, change macOS between Light and Dark in **System Settings → Appearance**: the app and title bar follow.
   - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
-  - Toggle **Layout** between **New (Gloss Rail)** and **Classic** to confirm both render cleanly, then switch back to **New (Gloss Rail)**.
+  - Toggle **Layout** between **Gloss Rail** and **Classic** to confirm both render cleanly, then switch back to **Gloss Rail**.
+- Close the `week2` folder on the left, click **Sections** and then **Files** on the left rail: the folder is still closed. Open it again.
 - Open a file and press `Page Down` before you click anything: the document scrolls.
 - Open the command palette (`Cmd+K` or the search icon on the left rail) and check that shortcuts show `Cmd` (`Cmd+K`, `Cmd+,`, `Cmd+.`).
-- Try **Focus mode** (`Cmd+.` or the rail icon): press `Esc` or click **Exit** to leave.
+- Try **Focus mode** (`Cmd+.` or the rail icon): a click on a tick at the right edge goes to its highlight, and the text fades out before it reaches the file name at the top. Press `Esc` or click **Exit** to leave.
 - Make the window as narrow as it goes: the sidebar closes and the text keeps its width. Click **Sections** on the left rail: the list opens over the text, and closes when you pick a heading. Make the window wide again: the sidebar is back.
 
 ## 4. Highlights

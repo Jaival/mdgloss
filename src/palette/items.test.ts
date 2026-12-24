@@ -120,6 +120,20 @@ describe("filterGroups", () => {
     expect(labels(filterGroups(groups, "better"))).toEqual([["Highlights", ["Track it"]]]);
   });
 
+  it("puts the files first when the query matches a file's name", () => {
+    const headings = [{ depth: 2, text: "Intro to old spacing", id: "intro", start: 0 }];
+    const both = buildGroups({ ...input, headings });
+    expect(labels(filterGroups(both, "intro"))).toEqual([
+      ["Files", ["01-intro.md"]],
+      ["Headings", ["Intro to old spacing"]],
+    ]);
+    // Only the folder's name matches: the open file's headings stay on top.
+    expect(labels(filterGroups(both, "old")).slice(0, 2)).toEqual([
+      ["Headings", ["Intro to old spacing"]],
+      ["Files", ["01-intro.md"]],
+    ]);
+  });
+
   it("ranks label starts before word starts before the middle of a word", () => {
     const items = ["xspacing", "spacing", "a spacing"].map((text, i) => ({
       depth: 1,
@@ -127,7 +141,7 @@ describe("filterGroups", () => {
       id: text,
       start: i,
     }));
-    const ranked = filterGroups(buildGroups({ ...input, headings: items }), "spacing");
+    const ranked = filterGroups(buildGroups({ ...input, tree: [], headings: items }), "spacing");
     expect(ranked[0].items.map((i) => i.label)).toEqual(["spacing", "a spacing", "xspacing"]);
   });
 

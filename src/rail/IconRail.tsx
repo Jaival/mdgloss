@@ -10,6 +10,7 @@ import {
   Search,
   Settings,
   Sun,
+  Sunset,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -51,10 +52,13 @@ interface IconRailProps {
   onInstallUpdate: () => void;
 }
 
-const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: BookOpen };
+const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon, sepia: Sunset };
 
 const RAIL_BTN =
   "flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4";
+/** The pane that is open, marked like the current row in the sidebar. */
+const RAIL_BTN_ACTIVE =
+  "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--primary)]";
 
 /**
  * 42px left icon rail for the Gloss Rail layout (docs/DESIGN.md section 5):
@@ -100,11 +104,7 @@ export function IconRail({
             type="button"
             aria-label="Sections"
             aria-pressed={sectionsActive}
-            className={cn(
-              RAIL_BTN,
-              sectionsActive &&
-                "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-            )}
+            className={cn(RAIL_BTN, sectionsActive && RAIL_BTN_ACTIVE)}
             onClick={() => onSelectPane("sections")}
           >
             <ListTree aria-hidden />
@@ -119,11 +119,7 @@ export function IconRail({
             type="button"
             aria-label="Files"
             aria-pressed={filesActive}
-            className={cn(
-              RAIL_BTN,
-              filesActive &&
-                "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-            )}
+            className={cn(RAIL_BTN, filesActive && RAIL_BTN_ACTIVE)}
             onClick={() => onSelectPane("files")}
           >
             <Folder aria-hidden />
@@ -274,7 +270,7 @@ export function IconRail({
               Dark
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="sepia">
-              <BookOpen />
+              <Sunset />
               Sepia
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
