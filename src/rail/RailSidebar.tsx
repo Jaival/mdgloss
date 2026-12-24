@@ -26,6 +26,8 @@ interface RailSidebarProps {
   numbered: boolean;
   hasDocument: boolean;
   scrollRoot: RefObject<HTMLElement | null>;
+  /** A heading was picked and the reader scrolled to it. */
+  onJump: () => void;
   onOpenFolder: () => void;
   onOpenFile: () => void;
   className?: string;
@@ -47,6 +49,7 @@ export function RailSidebar({
   numbered,
   hasDocument,
   scrollRoot,
+  onJump,
   onOpenFolder,
   onOpenFile,
   className,
@@ -68,6 +71,7 @@ export function RailSidebar({
             numbered={numbered}
             hasDocument={hasDocument}
             scrollRoot={scrollRoot}
+            onJump={onJump}
           />
         ) : (
           <FilesPane
@@ -105,6 +109,7 @@ function SectionsPane({
   numbered,
   hasDocument,
   scrollRoot,
+  onJump,
 }: {
   headings: readonly Heading[];
   counts: readonly number[];
@@ -112,6 +117,7 @@ function SectionsPane({
   numbered: boolean;
   hasDocument: boolean;
   scrollRoot: RefObject<HTMLElement | null>;
+  onJump: () => void;
 }) {
   const [current, setCurrent] = useState(-1);
   const listRef = useRef<HTMLUListElement>(null);
@@ -150,6 +156,7 @@ function SectionsPane({
       behavior: still ? "auto" : "smooth",
     });
     focusReader(scrollRoot.current);
+    onJump();
   }
 
   let h2Index = 0;
@@ -201,7 +208,7 @@ function SectionsPane({
                   {counts[i] > 0 && (
                     <span
                       className="shrink-0 font-mono text-[11px] font-semibold text-primary tabular-nums"
-                      aria-label={`${counts[i]} ${counts[i] === 1 ? "note" : "notes"}`}
+                      aria-label={`${counts[i]} ${counts[i] === 1 ? "highlight" : "highlights"}`}
                     >
                       {counts[i]}
                     </span>

@@ -92,7 +92,7 @@ function commands({ hasDocument, theme, focus }: PaletteInput): PaletteItem[] {
   return [
     command("open-file", "Open file…"),
     command("open-folder", "Open folder…"),
-    ...(hasDocument ? [command("toggle-notes", "Toggle notes", false, "N")] : []),
+    ...(hasDocument ? [command("toggle-notes", "Open the highlights list", false, "N")] : []),
     command("toggle-focus", focus ? "Leave focus mode" : "Enter focus mode", false, `${MOD_KEY}+.`),
     command("open-settings", "Settings", false, `${MOD_KEY}+,`),
     command("theme-system", "Theme: System", theme === "system"),
@@ -119,7 +119,7 @@ export function buildGroups(input: PaletteInput): PaletteGroup[] {
     },
     { heading: "Files", items: files },
     {
-      heading: "Notes",
+      heading: "Highlights",
       items: input.highlights.map((h) => {
         const quote = oneLine(h.quote);
         const comment = h.comment === null ? "" : oneLine(h.comment);

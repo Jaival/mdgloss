@@ -90,7 +90,7 @@ export function Outline({ headings, counts, scrollRoot }: OutlineProps) {
           {counts[i] > 0 && (
             <SidebarMenuBadge
               className="text-muted-foreground"
-              aria-label={`${counts[i]} ${counts[i] === 1 ? "note" : "notes"}`}
+              aria-label={`${counts[i]} ${counts[i] === 1 ? "highlight" : "highlights"}`}
             >
               {counts[i]}
             </SidebarMenuBadge>
