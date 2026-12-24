@@ -41,19 +41,19 @@ import { FileTree } from "./files/FileTree";
 import { FocusChrome } from "./focus/FocusChrome";
 import { focusKeyAction } from "./focus/keys";
 import { useReaderMode, type ReaderMode } from "./focus/mode";
+import { focusReader } from "./focus/reader";
 import { countWords } from "./focus/reading";
 import { reloadFile } from "./files/reload";
 import { affectsTree, loadMarkdownTree, type TreeNode } from "./files/tree";
 import { baseName } from "./fs/path";
 import { Header } from "./header/Header";
 import { MarginNotes } from "./margin/MarginNotes";
-import { countNotes, extractHeadings } from "./markdown/headings";
+import { countNotes, extractHeadings, numbersOwnSections } from "./markdown/headings";
 import { classifyLink, resolveImage } from "./markdown/links";
 import { Markdown } from "./markdown/Markdown";
 import type { LastOpen, Platform } from "./platform/types";
 import { CommandPalette } from "./palette/CommandPalette";
 import type { CommandId } from "./palette/items";
-import { CommandDock } from "./rail/CommandDock";
 import { DocumentMasthead } from "./rail/DocumentMasthead";
 import { GlossSpine } from "./rail/GlossSpine";
 import { IconRail, type RailPane } from "./rail/IconRail";
@@ -125,8 +125,8 @@ function App({ platform }: { platform: Platform }) {
   const [toolbar, setToolbar] = useState<Target | null>(null);
   const [commenting, setCommenting] = useState<Target | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
-  /** Set when the notes sheet closes for the comment popover, which keeps the focus. */
-  const sheetKeepsFocus = useRef(false);
+  /** Where the focus goes when the notes sheet closes; back to where it was when null. */
+  const focusAfterSheet = useRef<"popover" | "reader" | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** The open file's path once it was deleted or moved on disk; its last version stays shown. */
   const [missingPath, setMissingPath] = useState<string | null>(null);
@@ -142,8 +142,12 @@ function App({ platform }: { platform: Platform }) {
     () => placeHighlights(doc?.content ?? "", doc ? annotations.highlights : []),
     [doc, annotations.highlights],
   );
+  // Focus mode has nothing to show or clear a filter with, so it shows every highlight.
   const activeColorFilter =
-    isRail && colorFilter !== "all" && placement.placed.some((h) => h.color === colorFilter)
+    isRail &&
+    !focus &&
+    colorFilter !== "all" &&
+    placement.placed.some((h) => h.color === colorFilter)
       ? colorFilter
       : "all";
   const activeMarginTab =
@@ -166,6 +170,7 @@ function App({ platform }: { platform: Platform }) {
       .sort((a, b) => start.get(a.id)! - start.get(b.id)!);
   }, [placed, annotations.highlights]);
   const headings = useMemo(() => extractHeadings(doc?.content ?? ""), [doc?.content]);
+  const numbered = isRail && !numbersOwnSections(headings);
   const words = useMemo(() => countWords(doc?.content ?? ""), [doc?.content]);
   const noteCounts = useMemo(
     () =>
@@ -187,6 +192,12 @@ function App({ platform }: { platform: Platform }) {
   useEffect(() => {
     readerRef.current?.scrollTo(0, 0);
   }, [doc?.path]);
+
+  // The keyboard scrolls the document from the start, and after a mode switch,
+  // which removes the button that had the focus.
+  useEffect(() => {
+    if (doc?.path) focusReader(readerRef.current);
+  }, [doc?.path, mode]);
 
   // Auto-dismiss the undo toast after a few seconds.
   useEffect(() => {
@@ -456,7 +467,7 @@ function App({ platform }: { platform: Platform }) {
 
   function editCommentFromPanel(id: string) {
     // The sheet is modal: the popover can't take focus while it's open.
-    sheetKeepsFocus.current = true;
+    focusAfterSheet.current = "popover";
     setNotesOpen(false);
     const mark = goToHighlight(id);
     if (mark) setCommenting({ type: "highlight", id, anchor: mark });
@@ -599,8 +610,11 @@ function App({ platform }: { platform: Platform }) {
   const readerArea = (
     <div className="relative flex min-h-0 flex-1">
       <div
-        className="@container min-w-0 flex-1 overflow-y-auto"
+        className="@container min-w-0 flex-1 overflow-y-auto ring-ring outline-none ring-inset focus-visible:not-data-quiet-focus:ring-2"
         ref={readerRef}
+        role="region"
+        aria-label="Document"
+        tabIndex={0}
         // The toolbar is fixed in the window, so it would drift away from its text.
         onScroll={toolbar ? closeToolbar : undefined}
       >
@@ -651,10 +665,10 @@ function App({ platform }: { platform: Platform }) {
               <article
                 className={cn(
                   "markdown-body px-6 sm:px-8",
-                  isRail && !focus ? "pt-4 pb-20" : "py-12",
+                  isRail && !focus ? "pt-4 pb-12" : "py-12",
                 )}
                 data-focus={focus || undefined}
-                data-numbered-sections={isRail || undefined}
+                data-numbered-sections={numbered || undefined}
                 ref={articleRef}
                 onMouseUp={onReaderMouseUp}
                 onClick={onReaderClick}
@@ -725,15 +739,6 @@ function App({ platform }: { platform: Platform }) {
           onExitFocus={() => switchMode("annotate")}
         />
       )}
-      {isRail && !focus && (
-        <CommandDock
-          fileName={fileName}
-          highlightCount={listed.length}
-          orphanedCount={placement.orphaned.length}
-          onOpenPalette={() => setPaletteOpen(true)}
-          onOpenNotes={() => setNotesOpen(true)}
-        />
-      )}
     </div>
   );
 
@@ -744,8 +749,9 @@ function App({ platform }: { platform: Platform }) {
           className="gap-0 data-[side=right]:w-80"
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
-            if (sheetKeepsFocus.current) event.preventDefault();
-            sheetKeepsFocus.current = false;
+            if (focusAfterSheet.current) event.preventDefault();
+            if (focusAfterSheet.current === "reader") focusReader(readerRef.current);
+            focusAfterSheet.current = null;
           }}
         >
           <SheetTitle className="sr-only">Notes</SheetTitle>
@@ -753,6 +759,7 @@ function App({ platform }: { platform: Platform }) {
             highlights={listed}
             orphaned={placement.orphaned}
             onSelect={(id) => {
+              focusAfterSheet.current = "reader";
               setNotesOpen(false);
               goToHighlight(id);
             }}
@@ -780,13 +787,7 @@ function App({ platform }: { platform: Platform }) {
           onCancel={() => setCommenting(null)}
         />
       )}
-      {canUndo && (
-        <UndoToast
-          aboveDock={isRail && !focus}
-          onUndo={undoDelete}
-          onDismiss={() => setLastDeleted(null)}
-        />
-      )}
+      {canUndo && <UndoToast onUndo={undoDelete} onDismiss={() => setLastDeleted(null)} />}
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
@@ -803,6 +804,7 @@ function App({ platform }: { platform: Platform }) {
         }
         onShowHighlight={goToHighlight}
         onCommand={runCommand}
+        onFocusReader={() => focusReader(readerRef.current)}
       />
       <SettingsDialog
         open={settingsOpen}
@@ -829,6 +831,7 @@ function App({ platform }: { platform: Platform }) {
       headings,
       counts: noteCounts,
       totalHighlights: listed.length,
+      numbered,
       hasDocument: doc !== null,
       scrollRoot: readerRef,
       onOpenFolder: openFolder,
@@ -845,9 +848,18 @@ function App({ platform }: { platform: Platform }) {
                 activePane={railPane}
                 sidebarOpen={railSidebarOpen}
                 onSelectPane={selectRailPane}
+                onOpenPalette={() => setPaletteOpen(true)}
                 hasDocument={doc !== null}
+                highlightCount={listed.length}
+                orphanedCount={placement.orphaned.length}
                 notesOpen={notesOpen}
                 onToggleNotes={() => setNotesOpen((open) => !open)}
+                colorFilter={activeColorFilter}
+                onClearFilter={() => {
+                  setColorFilter("all");
+                  // The button goes away with the filter, so the keyboard returns to the text.
+                  focusReader(readerRef.current);
+                }}
                 onEnterFocus={() => switchMode("focus")}
                 theme={theme.setting}
                 onThemeChange={theme.setSetting}
@@ -858,7 +870,15 @@ function App({ platform }: { platform: Platform }) {
               {!isMobile && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
               {isMobile && (
                 <Sheet open={railSidebarOpen} onOpenChange={setRailSidebarOpen}>
-                  <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+                  <SheetContent
+                    side="left"
+                    className="w-64 p-0"
+                    aria-describedby={undefined}
+                    onCloseAutoFocus={(event) => {
+                      event.preventDefault();
+                      focusReader(readerRef.current);
+                    }}
+                  >
                     <SheetTitle className="sr-only">Navigation</SheetTitle>
                     <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0" />
                   </SheetContent>

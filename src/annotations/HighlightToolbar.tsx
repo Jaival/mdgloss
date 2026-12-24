@@ -6,15 +6,8 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isTextEntry } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_FILL } from "./colors";
+import { COLOR_NAMES, HIGHLIGHT_FILL } from "./colors";
 import { HIGHLIGHT_COLORS, type HighlightColor } from "./types";
-
-const COLOR_NAMES: Record<HighlightColor, string> = {
-  yellow: "Yellow",
-  green: "Green",
-  pink: "Pink",
-  purple: "Purple",
-};
 
 const EDGE_MARGIN = 8;
 

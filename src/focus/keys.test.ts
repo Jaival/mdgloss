@@ -41,11 +41,11 @@ describe("focusKeyAction", () => {
     expect(focusKeyAction(key("Escape", { defaultPrevented: true }), focus)).toBeNull();
   });
 
-  it("opens the notes on N in focus mode with a document", () => {
+  it("opens the notes on N in either mode with a document", () => {
     expect(focusKeyAction(key("n"), focus)).toBe("notes");
     expect(focusKeyAction(key("N", { shiftKey: true }), focus)).toBe("notes");
-    expect(focusKeyAction(key("n"), annotate)).toBeNull();
-    expect(focusKeyAction(key("n"), { ...focus, hasDocument: false })).toBeNull();
+    expect(focusKeyAction(key("n"), annotate)).toBe("notes");
+    expect(focusKeyAction(key("n"), { ...annotate, hasDocument: false })).toBeNull();
     expect(focusKeyAction(key("n", { ctrlKey: true }), focus)).toBeNull();
   });
 

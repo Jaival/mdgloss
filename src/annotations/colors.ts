@@ -1,5 +1,12 @@
 import type { HighlightColor } from "./types";
 
+export const COLOR_NAMES: Record<HighlightColor, string> = {
+  yellow: "Yellow",
+  green: "Green",
+  pink: "Pink",
+  purple: "Purple",
+};
+
 /** Tailwind classes that fill a swatch or highlight wash with a highlight's colour. */
 export const HIGHLIGHT_FILL: Record<HighlightColor, string> = {
   yellow: "bg-highlight-yellow",

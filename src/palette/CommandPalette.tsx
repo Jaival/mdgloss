@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Hash, Terminal } from "lucide-react";
 import {
   Command,
@@ -36,6 +36,8 @@ interface CommandPaletteProps {
   onShowHeading: (offset: number) => void;
   onShowHighlight: (id: string) => void;
   onCommand: (command: CommandId) => void;
+  /** Move the keyboard to the reader, after a pick that showed something in it. */
+  onFocusReader: () => void;
 }
 
 /**
@@ -54,8 +56,11 @@ export function CommandPalette({
   onShowHeading,
   onShowHighlight,
   onCommand,
+  onFocusReader,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
+  /** Set when the pick moved the reader, which then gets the focus instead of the old element. */
+  const moved = useRef(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -93,6 +98,7 @@ export function CommandPalette({
 
   function select(item: PaletteItem) {
     changeOpen(false);
+    moved.current = item.kind !== "command" || item.command === "toggle-focus";
     switch (item.kind) {
       case "heading":
         onShowHeading(item.offset);
@@ -115,6 +121,12 @@ export function CommandPalette({
       onOpenChange={changeOpen}
       title="Command palette"
       description="Jump to a heading, file or note, or run a command."
+      onCloseAutoFocus={(event) => {
+        if (!moved.current) return;
+        moved.current = false;
+        event.preventDefault();
+        onFocusReader();
+      }}
     >
       <Command shouldFilter={false}>
         <CommandInput

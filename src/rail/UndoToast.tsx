@@ -1,11 +1,8 @@
 import { RotateCcw, X } from "lucide-react";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { MOD_KEY } from "@/lib/keys";
-import { cn } from "@/lib/utils";
 
 interface UndoToastProps {
-  /** Raised above the floating command dock in the Gloss Rail layout. */
-  aboveDock?: boolean;
   onUndo: () => void;
   onDismiss: () => void;
 }
@@ -13,15 +10,12 @@ interface UndoToastProps {
 /**
  * Recoverable delete bar (Ctrl/Cmd+Z) shown after deleting a highlight.
  */
-export function UndoToast({ aboveDock = false, onUndo, onDismiss }: UndoToastProps) {
+export function UndoToast({ onUndo, onDismiss }: UndoToastProps) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={cn(
-        "pointer-events-none fixed inset-x-3 z-[60] flex justify-center",
-        aboveDock ? "bottom-14" : "bottom-4",
-      )}
+      className="pointer-events-none fixed inset-x-3 bottom-4 z-[60] flex justify-center"
     >
       <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md">
         <span>Highlight deleted</span>

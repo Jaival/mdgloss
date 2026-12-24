@@ -1,9 +1,10 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import { stripMarkdown } from "../annotations/format";
 import type { Highlight, HighlightColor } from "../annotations/types";
-import { tickPositions, type Tick } from "../focus/reading";
+import { focusReader } from "../focus/reader";
+import { groupTicks, tickPositions, type TickGroup } from "../focus/reading";
 
 interface GlossSpineProps {
   highlights: Highlight[];
@@ -13,14 +14,20 @@ interface GlossSpineProps {
   onSelectHighlight: (id: string) => void;
 }
 
-interface ViewportMetrics {
-  topPct: number;
-  heightPct: number;
+interface SpineLayout {
+  /** The spine's height in px, the same as the reader's. */
+  height: number;
+  /** The part of the document in view, in percent of its height. */
+  viewTop: number;
+  viewHeight: number;
+  groups: TickGroup[];
 }
 
 /**
- * 18px vertical Gloss Spine (docs/DESIGN.md section 5): live viewport bracket
- * in --primary and clickable proportional colored ticks for every highlight.
+ * The Gloss Spine (docs/DESIGN.md section 5): a live viewport bracket in
+ * --primary and a coloured tick for every highlight, at its place in the
+ * document. Ticks too close to click apart share one target, which goes to the
+ * next of its highlights on each click.
  */
 export function GlossSpine({
   highlights,
@@ -29,8 +36,14 @@ export function GlossSpine({
   article,
   onSelectHighlight,
 }: GlossSpineProps) {
-  const [ticks, setTicks] = useState<Tick[]>([]);
-  const [viewport, setViewport] = useState<ViewportMetrics>({ topPct: 0, heightPct: 100 });
+  const [layout, setLayout] = useState<SpineLayout>({
+    height: 0,
+    viewTop: 0,
+    viewHeight: 100,
+    groups: [],
+  });
+  /** The last highlight gone to from here, so the next click in its group moves on. */
+  const lastJump = useRef<string | null>(null);
 
   useEffect(() => {
     const root = scrollRoot.current;
@@ -41,10 +54,11 @@ export function GlossSpine({
     const measure = () => {
       frame = 0;
       const scrollHeight = Math.max(1, root.scrollHeight);
-      const heightPct = Math.min(100, Math.max(4, (root.clientHeight / scrollHeight) * 100));
-      const maxTop = Math.max(0, 100 - heightPct);
-      const topPct = Math.min(maxTop, Math.max(0, (root.scrollTop / scrollHeight) * 100));
-      setViewport({ topPct, heightPct });
+      const viewHeight = Math.min(100, Math.max(4, (root.clientHeight / scrollHeight) * 100));
+      const viewTop = Math.max(
+        0,
+        Math.min(100 - viewHeight, (root.scrollTop / scrollHeight) * 100),
+      );
 
       const origin = root.getBoundingClientRect().top - root.scrollTop;
       const items = highlights.flatMap((h) => {
@@ -53,7 +67,9 @@ export function GlossSpine({
           ? [{ id: h.id, color: h.color, top: mark.getBoundingClientRect().top - origin }]
           : [];
       });
-      setTicks(tickPositions(items, scrollHeight));
+      const height = root.clientHeight;
+      const groups = groupTicks(tickPositions(items, scrollHeight), height);
+      setLayout({ height, viewTop, viewHeight, groups });
     };
 
     const schedule = () => {
@@ -71,44 +87,66 @@ export function GlossSpine({
     };
   }, [scrollRoot, article, highlights]);
 
-  const quoteById = new Map(highlights.map((h) => [h.id, h.comment || stripMarkdown(h.quote)]));
+  const labelById = new Map(highlights.map((h) => [h.id, h.comment || stripMarkdown(h.quote)]));
+  const matches = (color: HighlightColor) => colorFilter === "all" || color === colorFilter;
+
+  function jump({ ticks }: TickGroup) {
+    const matching = ticks.filter((tick) => matches(tick.color));
+    const ids = (matching.length > 0 ? matching : ticks).map((tick) => tick.id);
+    const next = ids[(ids.indexOf(lastJump.current ?? "") + 1) % ids.length];
+    lastJump.current = next;
+    onSelectHighlight(next);
+  }
 
   return (
     <div
-      aria-label="Gloss spine"
-      className="relative w-[18px] shrink-0 border-r border-border bg-background select-none"
+      role="group"
+      aria-label="Highlights in this document"
+      // 24px inside the border: the width of a tick's click target.
+      className="relative box-content w-6 shrink-0 border-r border-border bg-background select-none"
     >
       {/* Live viewport bracket */}
       <span
         aria-hidden
-        className="pointer-events-none absolute left-[2px] w-[3px] rounded-full bg-primary transition-[top,height] duration-75"
+        className="pointer-events-none absolute left-[3px] w-[3px] rounded-full bg-primary transition-[top,height] duration-75"
         style={{
-          top: `${viewport.topPct}%`,
-          height: `${viewport.heightPct}%`,
+          top: `${layout.viewTop}%`,
+          height: `${layout.viewHeight}%`,
           minHeight: "16px",
         }}
       />
-      {/* Proportional clickable highlight ticks */}
-      {ticks.map((tick) => {
-        const dimmed = colorFilter !== "all" && tick.color !== colorFilter;
-        const label = quoteById.get(tick.id) ?? "Highlight";
+      {layout.groups.map((group) => {
+        const labels = group.ticks.map((tick) => labelById.get(tick.id) ?? "Highlight");
         return (
           <button
-            key={tick.id}
+            key={group.ticks[0].id}
             type="button"
-            title={label}
-            aria-label={`Jump to highlight: ${label}`}
-            className="group absolute inset-x-0 flex h-4 -translate-y-1/2 items-center justify-end pr-[2px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            style={{ top: `${tick.at * 100}%` }}
-            onClick={() => onSelectHighlight(tick.id)}
+            title={labels.join("\n")}
+            aria-label={
+              labels.length === 1
+                ? `Jump to highlight: ${labels[0]}`
+                : `Jump through ${labels.length} highlights: ${labels.join("; ")}`
+            }
+            className="group absolute inset-x-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            style={{ top: group.top, height: group.height }}
+            onClick={(event) => {
+              jump(group);
+              // A mouse click hands the keyboard back to the document; Enter stays here
+              // so it can step through the group.
+              if (event.detail > 0) focusReader(scrollRoot.current);
+            }}
           >
-            <span
-              className={cn(
-                "block h-[5px] w-2 rounded-[2px] transition-opacity group-hover:scale-x-110",
-                HIGHLIGHT_SOLID[tick.color],
-                dimmed && "opacity-20",
-              )}
-            />
+            {group.ticks.map((tick) => (
+              <span
+                key={tick.id}
+                className={cn(
+                  "absolute right-[3px] h-[5px] w-2.5 -translate-y-1/2 rounded-[2px] transition-opacity group-hover:scale-x-110",
+                  HIGHLIGHT_SOLID[tick.color],
+                  !matches(tick.color) && "opacity-20",
+                )}
+                style={{ top: tick.at * layout.height - group.top }}
+              />
+            ))}
           </button>
         );
       })}

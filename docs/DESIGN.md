@@ -39,9 +39,9 @@ Do not hand-edit preset codes or build preset URLs manually. Use the CLI.
 mdgloss is a reading tool first. The UI should step back so the document leads.
 
 - **Calm, legible, quiet.** Neutral surfaces paired with one user-chosen accent (**Cobalt**, **Signal Orange**, or **Mono Ink**), all verified ≥ 4.88:1 WCAG AA across Light, Sepia, and Dark. The accent marks the current thing: active file/section, focused control, selected filter, viewport bracket, and section numbers. Nothing else.
-- **Text is the hero.** Long-form readability beats density. Chrome (rail, sidebars, dock) is lighter in weight and contrast than the document, and always follows the active theme (Light, Sepia, or Dark).
+- **Text is the hero.** Long-form readability beats density. Chrome (rail, sidebars) is lighter in weight and contrast than the document, and always follows the active theme (Light, Sepia, or Dark).
 - **Annotations are the only loud color.** Highlights carry the user's meaning, so they get translucent wash fills in prose (`--highlight-*`) and opaque ink tokens (`--highlight-*-solid`) for spine ticks, leader lines, margin dots, and filter pills.
-- **Desktop-native feel.** It runs in Tauri, so it should feel like an app, not a website: no hover-only affordances, no page-level scroll on the shell, keyboard-first, native title bar synced to the active theme.
+- **Desktop-native feel.** It runs in Tauri, so it should feel like an app, not a website: no hover-only affordances, no page-level scroll on the shell, keyboard-first, title bar in the active theme.
 
 ## 3. Color tokens
 
@@ -200,19 +200,23 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 │i │ Files    │i├───────────────────────────────┬───────────┤
 │l │          │n│   01 Section heading          │ ●───│ note│
 │  │ (follows │e│      Document (68ch)          │           │
-│42│  theme)  │18px                             │ ●───│ note│
-│px│          │ │  [ filename · N glosses · Jump Ctrl+K ]   │
+│42│  theme)  │24│                              │ ●───│ note│
+│px│          │px│                              │           │
 └──┴──────────┴─┴───────────────────────────────┴───────────┘
 ```
 
-- **Zero top header bar.** Vertical space goes to the document.
-- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), Focus mode, Theme switcher, Notes sheet, and Settings (`Ctrl/Cmd+,`).
-- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts; Files tab shows the workspace tree plus Folder/File actions in the footer.
-- **Live vertical Gloss Spine (18px):** shows a live viewport bracket in `--primary` and clickable proportional colored ticks (`--highlight-*-solid`) for every highlight in the document, dimming non-matching ticks when filtered.
+- **Zero top header bar, and nothing floating over the text.** Vertical space goes to the document; actions live on the rail. Only the undo bar appears over the page, for a few seconds.
+- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and Notes (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below Notes, so the filter can be seen and cleared at any scroll position.
+- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place; Files tab shows the workspace tree plus Folder/File actions in the footer.
+- **Live vertical Gloss Spine (24px):** shows a live viewport bracket in `--primary` and clickable proportional colored ticks (`--highlight-*-solid`) for every highlight in the document, dimming non-matching ticks when filtered. Every target is at least 24×24px and none overlap: ticks closer than that share one, and each click goes to the next highlight in it (`groupTicks` in `src/focus/reading.ts`).
 - **Document Masthead:** breadcrumb/filename, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline orphan pill switching the right margin between live glosses and orphaned annotations.
 - **Unboxed Leader-Line Marginalia (`●───│`):** points directly at the highlighted line with ≥24×24px dot hit targets and no card shadows.
-- **Floating Bottom Command Dock:** quiet pill showing filename, gloss/orphan counts, and a Jump (`Ctrl/Cmd+K`) trigger.
 - **Undo bar (`Ctrl/Cmd+Z`):** appears briefly when deleting a highlight so comments are recoverable.
+
+### Title bar
+
+- Windows: mdgloss draws its own (`src/titlebar/`), because the native one can't show the app's colors. It is 32px high and shows "mdgloss — file.md" on the left and minimise, maximise and close on the right. An empty part of it drags the window; a double-click maximises. The Classic header takes its place there, with the same window buttons. Turned on by `decorations: false` in `src-tauri/tauri.windows.conf.json` and `Platform.windowFrame`.
+- macOS and Linux keep the native title bar, with "file.md — mdgloss" as its text.
 
 ### Classic layout
 
@@ -250,11 +254,12 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 ```
 
 - A second mode beside the default (annotate) one, for reading. Switch with the header's `BookOpen` button, `Ctrl/Cmd+.`, or the palette ("Enter focus mode" / "Leave focus mode"). `Esc` leaves it, but only when nothing else is open (palette, popover, sheet, dialog, highlight toolbar): `Esc` closes that first. `src/focus/mode.ts` stores the mode in `localStorage` (`mdgloss.mode`).
+- Shows every highlight: a color filter set in the default mode has no controls here, so it is off until the reader leaves focus mode.
 - Hidden: the sidebar, the header and the margin. The document is one centered column; commented highlights show the in-text comment marker, as below 900px.
 - Over the reader (`src/focus/FocusChrome.tsx`), all `rounded-full` pills with a border, translucent `popover` fill and backdrop blur:
   - Top left: the file name, which opens the palette. With a folder open, the palette is the only way to other files.
   - Bottom left: progress and time left ("38% · 6 min left", "100% · done" at the end), in `muted-foreground`. Time left is the words after the scroll position at 230 words per minute.
-  - Bottom right: "N notes", which opens the notes `Sheet`. `N` does the same.
+  - Bottom right: "N notes", which opens the notes `Sheet`. `N` does the same, in both modes.
   - Along the top: a 2px `primary` line as wide as the progress.
   - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. Decorative (`aria-hidden`); the notes pill and palette reach the highlights by keyboard.
 - The maths (word count, progress, time left, tick places, the key rule) is in `src/focus/reading.ts` and `src/focus/keys.ts` with tests; `FocusChrome` only measures the reader on scroll and resize.
@@ -285,6 +290,8 @@ Suggested mapping, so icons stay consistent:
 | Outline             | `ListTree`                   |
 | Orphaned annotation | `Unlink`                     |
 | Export              | `Download`                   |
+| Jump (palette)      | `Search`                     |
+| Clear color filter  | `FunnelX`                    |
 
 ## 8. Components and patterns
 
@@ -316,6 +323,7 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 - Use `tw-animate-css` utilities (included by the preset). Keep durations 120–200ms, ease-out.
 - Respect `prefers-reduced-motion`: no scroll pulse, instant panel open.
 - Focus rings come from `ring`/`outline-ring/50` (set in the preset's base layer). Never remove focus outlines.
+- The reader is where the keyboard rests. It takes focus when a file opens, on a mode switch, and after a jump (palette, Sections, spine, notes panel), so Page Down, Space and the arrows always scroll the document (`focusReader` in `src/focus/reader.ts`). It shows its focus ring only when reached with `Tab`.
 - Everything reachable by keyboard. Shortcuts shown in tooltips (`Tooltip` + `<kbd>`).
 - No hover-only controls. Anything revealed on hover must also be reachable by focus.
 
