@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { CardMenu } from "../annotations/CardMenu";
 import { HIGHLIGHT_BORDER, HIGHLIGHT_FILL, HIGHLIGHT_SOLID } from "../annotations/colors";
+import { formatDate } from "../annotations/format";
 import { OrphanList } from "../annotations/OrphanList";
 import type { Highlight, HighlightColor } from "../annotations/types";
 import { layoutMargin, type MarginItem } from "./layout";
@@ -21,9 +22,7 @@ const CARD_GAP = 8;
 const DOT_GAP = 2;
 
 /** From the top of a rail note to its dot and leader line, in px. */
-const LEADER_Y = 9.5;
-
-const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+const LEADER_Y = 10.5;
 
 interface MarginNotesProps {
   /** The highlights shown in the reader, in document order. */
@@ -273,7 +272,7 @@ export function MarginNotes({
                   isLinked ? "opacity-100" : "opacity-40",
                 )}
                 style={{
-                  top: 9 - drop,
+                  top: 10 - drop,
                   height: drop + 1,
                   borderColor: `var(--highlight-${h.color}-solid)`,
                 }}
@@ -281,7 +280,7 @@ export function MarginNotes({
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute top-[9px] -left-10 h-px w-[38px] transition-opacity",
+                  "pointer-events-none absolute top-[10px] -left-10 h-px w-[38px] transition-opacity",
                   HIGHLIGHT_SOLID[h.color],
                   isLinked ? "opacity-100" : "opacity-40",
                 )}
@@ -289,21 +288,21 @@ export function MarginNotes({
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute top-[6.5px] -left-[21px] size-1.5 rounded-full",
+                  "pointer-events-none absolute top-[7.5px] -left-[21px] size-1.5 rounded-full",
                   HIGHLIGHT_SOLID[h.color],
                 )}
               />
               <button
                 type="button"
                 aria-expanded={open}
-                className="flex w-full flex-col gap-1 rounded-sm py-0.5 pr-7 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full flex-col gap-1 rounded-sm py-0.5 pr-7 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => toggle(h.id)}
               >
                 <span className={cn("leading-snug whitespace-pre-wrap", !open && "line-clamp-4")}>
                   {h.comment}
                 </span>
                 <time dateTime={h.updated} className="text-[11px] text-muted-foreground">
-                  {DATE.format(new Date(h.updated))}
+                  {formatDate(h.updated)}
                 </time>
               </button>
               <CardMenu
@@ -339,7 +338,7 @@ export function MarginNotes({
                 {h.comment}
               </span>
               <time dateTime={h.updated} className="text-xs text-muted-foreground">
-                {DATE.format(new Date(h.updated))}
+                {formatDate(h.updated)}
               </time>
             </button>
             <CardMenu

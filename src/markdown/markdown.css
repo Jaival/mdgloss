@@ -365,7 +365,8 @@
    without dimming the prose text itself so body contrast stays >= 4.5:1. */
 .markdown-body mark.highlight[data-dimmed] {
   background: transparent;
-  box-shadow: inset 0 -1.5px 0 var(--border);
+  /* 3:1 or more on the page and on a code fill, in every theme. */
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 
 /* The pointer or the focus is on this highlight or on its note (MarginNotes.tsx). */

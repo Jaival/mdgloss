@@ -59,6 +59,11 @@ export function parseAnnotations(json: string): AnnotationFile {
   return parsed;
 }
 
+const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+/** A highlight's date as its cards show it, like "24 Dec". */
+export const formatDate = (iso: string) => DATE.format(new Date(iso));
+
 /** Strips common inline/block markdown markers so excerpt previews read as plain prose. */
 export function stripMarkdown(text: string): string {
   return text

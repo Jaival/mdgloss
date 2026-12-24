@@ -40,10 +40,12 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 - Open **Settings** from the bottom-left rail icon (or press `Ctrl+,`):
   - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The title bar should match (white, warm paper or dark). With **System**, change Windows between Light and Dark (**Settings → Personalization → Colors**): the app and title bar follow.
   - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
-  - Toggle **Layout** between **New (Gloss Rail)** and **Classic** to confirm both render cleanly, then switch back to **New (Gloss Rail)**.
+  - Toggle **Layout** between **Gloss Rail** and **Classic** to confirm both render cleanly, then switch back to **Gloss Rail**.
+- In **Sepia**, the scrollbars are brown on paper, not white.
+- Close the `week2` folder on the left, click **Sections** and then **Files** on the left rail: the folder is still closed. Open it again.
 - Open a file and press `Page Down` before you click anything: the document scrolls.
 - Open the command palette (`Ctrl+K` or the search icon on the left rail) and check that shortcuts show `Ctrl` (`Ctrl+K`, `Ctrl+,`, `Ctrl+.`).
-- Try **Focus mode** (`Ctrl+.` or the rail icon): the right-edge highlight ticks should sit clear of the Windows scrollbar. Press `Esc` or click **Exit** to leave.
+- Try **Focus mode** (`Ctrl+.` or the rail icon): the right-edge highlight ticks should sit clear of the Windows scrollbar, and a click on one goes to its highlight. Scroll: the text fades out before it reaches the file name at the top. Press `Esc` or click **Exit** to leave.
 - Make the window as narrow as it goes: the sidebar closes and the text keeps its width. Click **Sections** on the left rail: the list opens over the text, and closes when you pick a heading. Make the window wide again: the sidebar is back.
 
 ## 4. Highlights

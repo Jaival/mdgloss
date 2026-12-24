@@ -1,9 +1,7 @@
 import { cn } from "@/lib/utils";
 import { HIGHLIGHT_BORDER } from "./colors";
-import { stripMarkdown } from "./format";
+import { formatDate, stripMarkdown } from "./format";
 import type { Highlight } from "./types";
-
-const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 /** A card's quote with a border in the highlight's colour, its comment and its date. */
 export function CardBody({ highlight: h }: { highlight: Highlight }) {
@@ -19,7 +17,7 @@ export function CardBody({ highlight: h }: { highlight: Highlight }) {
       </span>
       {h.comment && <span className="whitespace-pre-wrap">{h.comment}</span>}
       <time dateTime={h.updated} className="text-xs text-muted-foreground">
-        {DATE.format(new Date(h.updated))}
+        {formatDate(h.updated)}
       </time>
     </>
   );
