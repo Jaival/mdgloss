@@ -3,10 +3,12 @@ import {
   colorScheme,
   isAccentSetting,
   isLayoutMode,
+  isTextSize,
   isThemeSetting,
   parseAccent,
   parseLayout,
   parseSetting,
+  parseTextSize,
   resolveTheme,
 } from "./theme";
 
@@ -68,5 +70,20 @@ describe("parseLayout", () => {
   it("agrees with isLayoutMode", () => {
     expect(isLayoutMode("classic")).toBe(true);
     expect(isLayoutMode("modern")).toBe(false);
+  });
+});
+
+describe("parseTextSize", () => {
+  it("keeps known sizes and falls back to medium", () => {
+    expect(parseTextSize("small")).toBe("small");
+    expect(parseTextSize("medium")).toBe("medium");
+    expect(parseTextSize("large")).toBe("large");
+    expect(parseTextSize(null)).toBe("medium");
+    expect(parseTextSize("19px")).toBe("medium");
+  });
+
+  it("agrees with isTextSize", () => {
+    expect(isTextSize("large")).toBe(true);
+    expect(isTextSize("Large")).toBe(false);
   });
 });

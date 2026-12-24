@@ -36,6 +36,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 - Links: **Back to the top** scrolls up. **The Tauri website** opens your browser. **Week 2 notes** opens that file in mdgloss. **The logo file** shows the file in Finder.
 - Open **Settings** from the bottom-left rail icon (or press `Cmd+,`):
   - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The macOS title bar should match (light on Light and Sepia, dark on Dark). With **System**, change macOS between Light and Dark in **System Settings → Appearance**: the app and title bar follow.
+  - Scroll to the middle of a long file and set **Text size** to **Large**, then **Small**: the text you were reading stays at the top, and the comments stay next to their highlights. Go back to **Medium**.
   - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
   - Toggle **Layout** between **Gloss Rail** and **Classic** to confirm both render cleanly, then switch back to **Gloss Rail**.
 - Close the `week2` folder on the left, click **Sections** and then **Files** on the left rail: the folder is still closed. Open it again.
@@ -69,7 +70,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 
 ## 6. Does it remember?
 
-1. Quit mdgloss (`Cmd+Q`) and open it again. Your chosen theme, accent, and layout should still be active. Open the folder again: all highlights and comments are still there.
+1. Quit mdgloss (`Cmd+Q`) and open it again. Your chosen theme, text size, accent, and layout should still be active. Open the folder again: all highlights and comments are still there.
 2. Open a second window: in Terminal run `open -n -a mdgloss`. Open `lecture.md` in both windows. Add a highlight in one, then a different one in the other. Both windows should end up showing both.
 
 ## 7. Changes from outside the app

@@ -39,6 +39,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
   - The bar stays in **Focus mode** and in the **Classic** layout, where it is part of the header.
 - Open **Settings** from the bottom-left rail icon (or press `Ctrl+,`):
   - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The title bar should match (white, warm paper or dark). With **System**, change Windows between Light and Dark (**Settings → Personalization → Colors**): the app and title bar follow.
+  - Scroll to the middle of a long file and set **Text size** to **Large**, then **Small**: the text you were reading stays at the top, and the comments stay next to their highlights. Go back to **Medium**.
   - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
   - Toggle **Layout** between **Gloss Rail** and **Classic** to confirm both render cleanly, then switch back to **Gloss Rail**.
 - In **Sepia**, the scrollbars are brown on paper, not white.
@@ -73,7 +74,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 
 ## 6. Does it remember?
 
-1. Close mdgloss and start it again. Your chosen theme, accent, and layout should still be active. Open the folder again: all highlights and comments are still there.
+1. Close mdgloss and start it again. Your chosen theme, text size, accent, and layout should still be active. Open the folder again: all highlights and comments are still there.
 2. Start mdgloss a second time from the Start menu, so two windows are open. Open `lecture.md` in both. Add a highlight in one, then a different one in the other. Both windows should end up showing both.
 
 ## 7. Changes from outside the app

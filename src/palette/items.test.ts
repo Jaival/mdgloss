@@ -45,6 +45,7 @@ const input: PaletteInput = {
   ],
   hasDocument: true,
   theme: "dark",
+  textSize: "medium",
   focus: false,
 };
 
@@ -70,6 +71,9 @@ describe("buildGroups", () => {
           "Theme: Light",
           "Theme: Dark",
           "Theme: Sepia",
+          "Text size: Small",
+          "Text size: Medium",
+          "Text size: Large",
         ],
       ],
     ]);
@@ -85,11 +89,12 @@ describe("buildGroups", () => {
     expect(notes.items.map((i) => ("detail" in i ? i.detail : null))).toEqual(["", "Better ones"]);
   });
 
-  it("checks the current theme and drops document commands with no document", () => {
+  it("checks the current theme and text size, and drops document commands with no document", () => {
     const commands = buildGroups({ ...input, hasDocument: false })[3].items;
     expect(commands.map((c) => c.label)).not.toContain("Open the highlights list");
     expect(commands.filter((c) => c.kind === "command" && c.checked).map((c) => c.label)).toEqual([
       "Theme: Dark",
+      "Text size: Medium",
     ]);
   });
 
@@ -97,6 +102,7 @@ describe("buildGroups", () => {
     const commands = buildGroups({ ...input, theme: "sepia" })[3].items;
     expect(commands.filter((c) => c.kind === "command" && c.checked).map((c) => c.label)).toEqual([
       "Theme: Sepia",
+      "Text size: Medium",
     ]);
   });
 });
