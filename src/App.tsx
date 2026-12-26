@@ -41,6 +41,7 @@ import { FileTree } from "./files/FileTree";
 import { FocusChrome } from "./focus/FocusChrome";
 import { focusKeyAction } from "./focus/keys";
 import { useReaderMode, type ReaderMode } from "./focus/mode";
+import { readingPlace, returnToPlace, type ReadingPlace } from "./focus/place";
 import { focusReader } from "./focus/reader";
 import { countWords } from "./focus/reading";
 import { reloadFile } from "./files/reload";
@@ -110,12 +111,6 @@ interface DeletedHighlight {
   highlight: Highlight;
 }
 
-/** Where the text in view starts: below the strip that focus mode has at the top. */
-function visibleTop(reader: HTMLElement): number {
-  const padding = parseFloat(getComputedStyle(reader).scrollPaddingTop) || 0;
-  return reader.getBoundingClientRect().top + padding;
-}
-
 /** `platform` is fixed for the app's lifetime: the desktop app or the web demo. */
 function App({ platform }: { platform: Platform }) {
   const { fs, annotationStore, allowImages, windowFrame } = platform;
@@ -147,6 +142,7 @@ function App({ platform }: { platform: Platform }) {
   const appUpdate = useUpdate(platform.updates);
   const readerRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
+  const keptPlace = useRef<ReadingPlace | null>(null);
   const [toolbar, setToolbar] = useState<Target | null>(null);
   const [commenting, setCommenting] = useState<Target | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -239,8 +235,27 @@ function App({ platform }: { platform: Platform }) {
     return () => void CSS.highlights.delete("commenting");
   }, [commenting]);
 
+  /**
+   * Call before a change that moves the text (a mode switch, which takes the
+   * sidebar and margin away, a new text size, or a reload of the file): the
+   * block at the top of the reader comes back to its place after it.
+   */
+  const keepReadingPlace = useCallback(() => {
+    const reader = readerRef.current;
+    const article = articleRef.current;
+    keptPlace.current = reader && article ? readingPlace(reader, article) : null;
+  }, []);
+
+  useLayoutEffect(() => {
+    const place = keptPlace.current;
+    const reader = readerRef.current;
+    const article = articleRef.current;
+    keptPlace.current = null;
+    if (place && reader && article) returnToPlace(reader, article, place);
+  }, [mode, textSize, doc?.content]);
+
   // Live reload: show the open file again when it changes on disk. The reader
-  // keeps its scroll position and highlights are re-anchored on the new text.
+  // keeps its reading place and highlights are re-anchored on the new text.
   const docPath = doc?.path;
   useEffect(() => {
     if (!docPath) return;
@@ -257,6 +272,7 @@ function App({ platform }: { platform: Platform }) {
       setMissingPath((path) => (path === docPath ? null : path));
       const { content } = reload;
       const embeds = await allowImages(docPath, content);
+      keepReadingPlace();
       setDoc((shown) =>
         shown?.path === docPath && shown.content !== content
           ? { path: docPath, content, embeds }
@@ -265,7 +281,7 @@ function App({ platform }: { platform: Platform }) {
       // A selection's offsets belong to the old text.
       setToolbar((target) => (target?.type === "selection" ? null : target));
     });
-  }, [fs, allowImages, docPath]);
+  }, [fs, allowImages, docPath, keepReadingPlace]);
 
   // Files added, removed or renamed in the open folder update the tree.
   const root = workspace?.root;
@@ -291,7 +307,10 @@ function App({ platform }: { platform: Platform }) {
 
   async function showFile(path: string) {
     const content = await fs.readFile(path);
-    setDoc({ path, content, embeds: await allowImages(path, content) });
+    const embeds = await allowImages(path, content);
+    // A place in the file shown before means nothing in this one.
+    keptPlace.current = null;
+    setDoc({ path, content, embeds });
     setMissingPath(null);
     setToolbar(null);
     setColorFilter("all");
@@ -540,48 +559,20 @@ function App({ platform }: { platform: Platform }) {
     if (mark) setCommenting({ type: "highlight", id, anchor: mark });
   }
 
-  /** The block at the top of the reader and its offset, kept while the text reflows. */
-  const readingPlace = useRef<{ block: Element; offset: number } | null>(null);
-
-  /**
-   * Call before a change that reflows the text (a mode switch, which takes the
-   * sidebar and margin away, or a new text size): the block at the top of the
-   * reader comes back after it. At the start of the document it stays there, with
-   * the masthead in view. The toolbar is placed for the old layout, so it closes.
-   */
-  function keepReadingPlace() {
-    setToolbar(null);
-    const root = readerRef.current;
-    const rootTop = root ? visibleTop(root) : 0;
-    const block = [...(articleRef.current?.children ?? [])].find(
-      (child) => child.getBoundingClientRect().bottom > rootTop,
-    );
-    readingPlace.current =
-      block && root?.scrollTop
-        ? { block, offset: block.getBoundingClientRect().top - rootTop }
-        : null;
-  }
-
   function switchMode(next: ReaderMode) {
     if (next === mode) return;
+    // The toolbar is placed for the old layout.
+    setToolbar(null);
     keepReadingPlace();
     setMode(next);
   }
 
   function changeTextSize(next: TextSize) {
     if (next === textSize) return;
+    setToolbar(null);
     keepReadingPlace();
     setTextSize(next);
   }
-
-  useLayoutEffect(() => {
-    const place = readingPlace.current;
-    const root = readerRef.current;
-    readingPlace.current = null;
-    if (!place || !root || !place.block.isConnected) return;
-    const rootTop = visibleTop(root);
-    root.scrollTop += place.block.getBoundingClientRect().top - rootTop - place.offset;
-  }, [mode, textSize]);
 
   const notesShown = doc !== null && notesOpen;
   const overlayOpen =
