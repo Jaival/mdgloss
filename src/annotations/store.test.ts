@@ -321,6 +321,68 @@ describe("LocalAnnotationStore", () => {
     expect((await local.load("/locked/a.md")).highlights).toEqual(file.highlights);
   });
 
+  describe("when a sidecar with highlights can't be written for a while", () => {
+    const at = (day: number) => `2026-12-0${day}T09:00:00.000Z`;
+    const old = { ...createHighlight(selection, "yellow"), updated: at(1) };
+    const commented = { ...old, comment: "Kept", updated: at(2) };
+    const added = createHighlight(selection, "pink");
+    const before = { ...none, highlights: [old] };
+    const after = { ...none, highlights: [commented, added] };
+
+    /** The sidecar holds `before`; saving `after` went to app storage. */
+    async function savedWhileLocked() {
+      const { fs } = memoryFileSystem();
+      let locked = false;
+      const lockable: FileSystem = {
+        ...fs,
+        rename: async (from, to) => {
+          if (locked) throw new Error("Access is denied");
+          return fs.rename(from, to);
+        },
+      };
+      const { sidecar, app, local } = stores(lockable);
+      await local.save("/notes/a.md", before, none);
+      locked = true;
+      expect((await local.save("/notes/a.md", after, before)).location).toBe("app");
+      return {
+        sidecar,
+        app,
+        local,
+        reopened: () => stores(lockable).local,
+        unlock: () => (locked = false),
+      };
+    }
+
+    it("shows the changes after a restart", async () => {
+      const { reopened } = await savedWhileLocked();
+      expect((await reopened().load("/notes/a.md")).highlights).toEqual([commented, added]);
+    });
+
+    it("moves them to the sidecar on the next save", async () => {
+      const { sidecar, app, local, unlock } = await savedWhileLocked();
+      unlock();
+      const next = {
+        ...after,
+        highlights: [...after.highlights, createHighlight(selection, "green")],
+      };
+      expect((await local.save("/notes/a.md", next, after)).file.highlights).toEqual(
+        next.highlights,
+      );
+      expect((await sidecar.load("/notes/a.md")).highlights).toEqual(next.highlights);
+      expect((await app.load("/notes/a.md")).highlights).toEqual([]);
+    });
+
+    it("moves them on the first save after a restart, a deletion included", async () => {
+      const { sidecar, reopened, unlock } = await savedWhileLocked();
+      unlock();
+      const local = reopened();
+      const loaded = await local.load("/notes/a.md");
+      await local.save("/notes/a.md", { ...loaded, highlights: [commented] }, loaded);
+      expect((await sidecar.load("/notes/a.md")).highlights).toEqual([commented]);
+      expect((await local.load("/notes/a.md")).highlights).toEqual([commented]);
+    });
+  });
+
   it("refuses to load when the sidecar is broken", async () => {
     const { fs, files } = memoryFileSystem();
     files.set("/notes/.mdgloss/a.md.json", "{ broken");
