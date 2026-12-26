@@ -396,5 +396,27 @@ describe("useAnnotations", () => {
       expect(result.current.error).toMatch(/^Highlights not reloaded: /);
       expect(ids(result.current.highlights)).toEqual(["a"]);
     });
+
+    it("loads the sidecar again once it can be read", async () => {
+      const { fs, store, writeElsewhere } = sidecarStore(fileWith(highlight("a")));
+      const { result } = render(store, DOC);
+      await settle();
+      const breakSidecar = () => act(() => fs.writeFile(sidecarPath(DOC), "{ half written"));
+
+      // Back to the file that is on screen: only the error goes.
+      await breakSidecar();
+      await settle();
+      await writeElsewhere(fileWith(highlight("a")));
+      await settle();
+      expect(result.current.error).toBeNull();
+      expect(ids(result.current.highlights)).toEqual(["a"]);
+
+      await breakSidecar();
+      await settle();
+      await writeElsewhere(fileWith(highlight("a"), highlight("synced")));
+      await settle();
+      expect(result.current.error).toBeNull();
+      expect(ids(result.current.highlights)).toEqual(["a", "synced"]);
+    });
   });
 });
