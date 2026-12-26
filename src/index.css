@@ -154,6 +154,8 @@
   --accent-swatch-cobalt: #1743db;
   --accent-swatch-signal: #b83b09;
   --accent-swatch-mono: #2b2218;
+  /* The browser's light scrollbars are white on the paper. 3:1 or more on every surface. */
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 70%, transparent) transparent;
 }
 
 /* Selectable accents (docs/DESIGN.md section 3), all >= 4.88:1 WCAG AA across themes. */

@@ -305,4 +305,60 @@ test.describe("Gloss Rail", () => {
     await page.setViewportSize({ width: 1400, height: 500 });
     await expect(page.getByRole("complementary", { name: "Sections" })).toBeVisible();
   });
+
+  test("indents nested files, and keeps a folder closed when the pane changes", async ({
+    page,
+  }) => {
+    const files = page.getByRole("complementary", { name: "Files" });
+    const folder = files.getByRole("button", { name: "lectures", exact: true });
+    const nested = files.getByRole("button", { name: "memory.md", exact: true });
+    const textLeft = (row: Locator) =>
+      row.locator("span").evaluate((el) => el.getBoundingClientRect().left);
+    expect(await textLeft(nested)).toBeGreaterThan(await textLeft(folder));
+
+    await folder.click();
+    await expect(nested).toBeHidden();
+    await rail(page).getByRole("button", { name: "Sections" }).click();
+    await rail(page).getByRole("button", { name: "Files" }).click();
+    await expect(folder).toBeVisible();
+    await expect(nested).toBeHidden();
+  });
+
+  test("keeps the text clear of the pills in focus mode", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await page.keyboard.press("ControlOrMeta+.");
+    const pill = page.getByRole("button", { name: "scheduling.md: open the command palette" });
+    const pillBox = (await pill.boundingBox())!;
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("option", { name: "Round robin", exact: true }).click();
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
+    const heading = (await reader(page)
+      .getByRole("heading", { name: "Round robin" })
+      .boundingBox())!;
+    expect(heading.y).toBeGreaterThanOrEqual(pillBox.y + pillBox.height);
+  });
+
+  test("comes back from focus mode to the start of the document", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await page.keyboard.press("ControlOrMeta+.");
+    await expect(page.getByRole("button", { name: "Exit focus mode" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(rail(page)).toBeVisible();
+    expect(await scrollTop(page)).toBe(0);
+  });
+
+  test("goes to a highlight from its tick in focus mode", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await expect(marks(page)).toHaveCount(4);
+    await page.keyboard.press("ControlOrMeta+.");
+    const ticks = page
+      .getByRole("group", { name: "Highlights in this document" })
+      .getByRole("button");
+    await expect(ticks).not.toHaveCount(0);
+    for (const tick of await ticks.all()) await tick.click({ trial: true });
+    await ticks.last().click();
+    await expect(marks(page).last()).toBeInViewport();
+    await expect(region(page)).toBeFocused();
+  });
 });
