@@ -13,9 +13,11 @@ import { FONTS, fontStack, type FontRole, type FontSettings } from "../fonts/cat
 import {
   isAccentSetting,
   isLayoutMode,
+  isTextSize,
   isThemeSetting,
   type AccentSetting,
   type LayoutMode,
+  type TextSize,
   type ThemeSetting,
 } from "../theme";
 
@@ -24,6 +26,8 @@ interface SettingsDialogProps {
   onOpenChange: (open: boolean) => void;
   theme: ThemeSetting;
   onThemeChange: (setting: ThemeSetting) => void;
+  textSize: TextSize;
+  onTextSizeChange: (size: TextSize) => void;
   accent: AccentSetting;
   onAccentChange: (accent: AccentSetting) => void;
   layout: LayoutMode;
@@ -37,6 +41,12 @@ const THEME_OPTIONS: { id: ThemeSetting; label: string }[] = [
   { id: "light", label: "Light" },
   { id: "sepia", label: "Sepia" },
   { id: "dark", label: "Dark" },
+];
+
+const TEXT_SIZE_OPTIONS: { id: TextSize; label: string }[] = [
+  { id: "small", label: "Small" },
+  { id: "medium", label: "Medium" },
+  { id: "large", label: "Large" },
 ];
 
 const ACCENT_OPTIONS: { id: AccentSetting; label: string; swatch: string }[] = [
@@ -58,12 +68,14 @@ const FONT_SECTIONS: { role: FontRole; title: string; hint: string }[] = [
 const ACTIVE_ITEM =
   "border-border bg-background text-foreground data-[state=on]:border-primary data-[state=on]:bg-accent data-[state=on]:text-foreground";
 
-/** App settings (docs/DESIGN.md section 4 & 10): theme, accent, layout, and fonts. */
+/** App settings (docs/DESIGN.md section 4 & 10): theme, text size, accent, layout, and fonts. */
 export function SettingsDialog({
   open,
   onOpenChange,
   theme,
   onThemeChange,
+  textSize,
+  onTextSizeChange,
   accent,
   onAccentChange,
   layout,
@@ -113,6 +125,42 @@ export function SettingsDialog({
                 >
                   {option.label}
                   {theme === option.id && (
+                    <Check className="ml-auto size-3.5 shrink-0 text-primary" />
+                  )}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </section>
+
+          <section aria-labelledby="settings-text-size-title" className="grid gap-2">
+            <div>
+              <h3 id="settings-text-size-title" className="text-sm font-medium">
+                Text size
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                The document&apos;s text. The rest of the app keeps its size.
+              </p>
+            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={1}
+              aria-labelledby="settings-text-size-title"
+              value={textSize}
+              onValueChange={(value) => value && isTextSize(value) && onTextSizeChange(value)}
+              className="grid w-full grid-cols-3 gap-1.5"
+            >
+              {TEXT_SIZE_OPTIONS.map((option) => (
+                <ToggleGroupItem
+                  key={option.id}
+                  value={option.id}
+                  className={cn(
+                    "h-9 min-w-0 justify-start gap-2 px-2.5 text-xs font-medium",
+                    ACTIVE_ITEM,
+                  )}
+                >
+                  {option.label}
+                  {textSize === option.id && (
                     <Check className="ml-auto size-3.5 shrink-0 text-primary" />
                   )}
                 </ToggleGroupItem>

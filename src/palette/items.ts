@@ -1,7 +1,7 @@
 import type { Highlight, HighlightColor } from "../annotations/types";
 import type { TreeNode } from "../files/tree";
 import { MOD_KEY } from "../lib/keys";
-import type { ThemeSetting } from "../theme";
+import type { TextSize, ThemeSetting } from "../theme";
 import type { Heading } from "../markdown/headings";
 
 /** What a command does; CommandPalette maps each one to an action. */
@@ -14,7 +14,10 @@ export type CommandId =
   | "theme-system"
   | "theme-light"
   | "theme-dark"
-  | "theme-sepia";
+  | "theme-sepia"
+  | "text-size-small"
+  | "text-size-medium"
+  | "text-size-large";
 
 export type PaletteItem =
   | { kind: "heading"; id: string; label: string; depth: number; offset: number }
@@ -50,6 +53,7 @@ export interface PaletteInput {
   /** Whether a document is open, so document commands make sense. */
   hasDocument: boolean;
   theme: ThemeSetting;
+  textSize: TextSize;
   /** Whether focus mode is on, which names the focus-mode command. */
   focus: boolean;
 }
@@ -75,7 +79,7 @@ function flattenFiles(nodes: TreeNode[], folder: string, out: PaletteItem[]) {
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-function commands({ hasDocument, theme, focus }: PaletteInput): PaletteItem[] {
+function commands({ hasDocument, theme, textSize, focus }: PaletteInput): PaletteItem[] {
   const command = (
     command: CommandId,
     label: string,
@@ -99,6 +103,9 @@ function commands({ hasDocument, theme, focus }: PaletteInput): PaletteItem[] {
     command("theme-light", "Theme: Light", theme === "light"),
     command("theme-dark", "Theme: Dark", theme === "dark"),
     command("theme-sepia", "Theme: Sepia", theme === "sepia"),
+    command("text-size-small", "Text size: Small", textSize === "small"),
+    command("text-size-medium", "Text size: Medium", textSize === "medium"),
+    command("text-size-large", "Text size: Large", textSize === "large"),
   ];
 }
 

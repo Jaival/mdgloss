@@ -27,12 +27,20 @@
   --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
 
   /* Reader tokens (docs/DESIGN.md section 4). The reading view in markdown.css reads
-     only these, so a size setting is one edit here. */
+     only these. The text size setting ([data-text-size] below) changes --reader-size. */
   --font-reader: var(--font-sans);
   --font-reader-heading: var(--font-sans);
   --reader-size: 17px;
   /* Line length. ch resolves against the reader font size where it is used. */
   --reader-measure: 68ch;
+}
+
+[data-text-size="small"] {
+  --reader-size: 15px;
+}
+
+[data-text-size="large"] {
+  --reader-size: 19px;
 }
 
 .dark {

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import type { Highlight } from "../annotations/types";
 import type { TreeNode } from "../files/tree";
-import type { ThemeSetting } from "../theme";
+import type { TextSize, ThemeSetting } from "../theme";
 import type { Heading } from "../markdown/headings";
 import { buildGroups, filterGroups, type CommandId, type PaletteItem } from "./items";
 
@@ -29,6 +29,7 @@ interface CommandPaletteProps {
   /** The open file's highlights shown in the reader, in document order. */
   highlights: Highlight[];
   theme: ThemeSetting;
+  textSize: TextSize;
   /** Whether focus mode is on. */
   focus: boolean;
   onShowFile: (path: string) => void;
@@ -51,6 +52,7 @@ export function CommandPalette({
   headings,
   highlights,
   theme,
+  textSize,
   focus,
   onShowFile,
   onShowHeading,
@@ -84,11 +86,12 @@ export function CommandPalette({
           highlights,
           hasDocument: headings !== null,
           theme,
+          textSize,
           focus,
         }),
         query,
       ),
-    [tree, headings, highlights, theme, focus, query],
+    [tree, headings, highlights, theme, textSize, focus, query],
   );
 
   function changeOpen(next: boolean) {
