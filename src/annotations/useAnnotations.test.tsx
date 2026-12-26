@@ -210,7 +210,7 @@ describe("useAnnotations", () => {
       await act(async () => saves[0].reject(new Error("disk full")));
       await settle();
       expect(ids(result.current.highlights)).toEqual(["a"]);
-      expect(result.current.error).toBe("Annotations not saved: disk full");
+      expect(result.current.error).toBe("Highlights not saved: disk full");
 
       // A failed save doesn't block the queue; the next change saves both.
       act(() => result.current.update(add(highlight("b"))));
@@ -292,7 +292,7 @@ describe("useAnnotations", () => {
       await settle();
 
       expect(result.current.editable).toBe(false);
-      expect(result.current.error).toMatch(/^Annotations not loaded: /);
+      expect(result.current.error).toMatch(/^Highlights not loaded: /);
       act(() => result.current.update(add(highlight("a"))));
       await settle();
       expect(await fs.readFile(sidecarPath(DOC))).toBe("{ not json");
@@ -348,13 +348,13 @@ describe("useAnnotations", () => {
       fs.rename = () => Promise.reject(new Error("locked"));
       act(() => result.current.update(add(highlight("unsaved"))));
       await settle();
-      expect(result.current.error).toBe("Annotations not saved: locked");
+      expect(result.current.error).toBe("Highlights not saved: locked");
 
       fs.rename = rename;
       await writeElsewhere(fileWith(highlight("a"), highlight("synced")));
       await settle();
       expect(ids(result.current.highlights)).toEqual(["a", "unsaved"]);
-      expect(result.current.error).toBe("Annotations not saved: locked");
+      expect(result.current.error).toBe("Highlights not saved: locked");
     });
 
     it("doesn't let a reload replace an edit made while it was loading", async () => {
@@ -393,7 +393,7 @@ describe("useAnnotations", () => {
 
       await act(() => fs.writeFile(sidecarPath(DOC), "{ half written"));
       await settle();
-      expect(result.current.error).toMatch(/^Annotations not reloaded: /);
+      expect(result.current.error).toMatch(/^Highlights not reloaded: /);
       expect(ids(result.current.highlights)).toEqual(["a"]);
     });
   });

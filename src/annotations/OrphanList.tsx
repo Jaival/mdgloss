@@ -18,7 +18,7 @@ interface OrphanListProps {
 
 /**
  * The "Text not found" list: one muted card per orphaned highlight, with a
- * menu to delete it. Shown in the notes panel and the header's orphan chip.
+ * menu to delete it. Shown in the highlights list, the margin and the header's "not found" chip.
  */
 export function OrphanList({ orphaned, onDelete }: OrphanListProps) {
   return (

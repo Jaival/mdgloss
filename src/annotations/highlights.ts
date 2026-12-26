@@ -39,7 +39,7 @@ export function createHighlight(
 /** The highlights of a source: placed ones in the order given, and those that couldn't be placed. */
 export interface Placement {
   placed: PlacedHighlight[];
-  /** Their text is gone or changed; listed in the notes panel, kept in the file. */
+  /** Their text is gone or changed; listed as "Text not found", kept in the file. */
   orphaned: Highlight[];
 }
 

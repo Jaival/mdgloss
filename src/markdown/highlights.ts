@@ -10,8 +10,8 @@ import { alignText, type SourceSpan } from "../selection/align";
  * piece of text, so it renders across element boundaries without breaking the
  * HTML structure. Where highlights overlap, the later one in the list wins.
  * Text the renderer made up (footnote numbers, whitespace between table rows)
- * is never marked. The first mark of a commented highlight carries
- * data-comment, for the margin marker.
+ * is never marked. The first mark of each highlight is the one the keyboard
+ * reaches; with a comment it also carries data-comment, for the margin marker.
  */
 export function applyHighlights(tree: Root, source: string, highlights: PlacedHighlight[]): Root {
   if (highlights.length === 0) return tree;
@@ -25,11 +25,15 @@ export function applyHighlights(tree: Root, source: string, highlights: PlacedHi
     if (touching.length > 0) markHost(node, source, from, to, touching);
   });
 
-  const commented = new Set(highlights.filter((h) => h.commented).map((h) => h.id));
+  const unseen = new Map(highlights.map((h) => [h.id, h]));
   visit(copy, "element", (node) => {
     const id = node.properties.dataHighlight;
-    if (node.tagName !== "mark" || typeof id !== "string" || !commented.delete(id)) return;
-    node.properties.dataComment = true;
+    const highlight = typeof id === "string" ? unseen.get(id) : undefined;
+    if (node.tagName !== "mark" || !highlight) return;
+    unseen.delete(highlight.id);
+    node.properties.role = "button";
+    node.properties.tabIndex = 0;
+    if (highlight.commented) node.properties.dataComment = true;
   });
   return copy;
 }

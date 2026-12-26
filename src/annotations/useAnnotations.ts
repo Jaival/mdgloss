@@ -45,7 +45,7 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
     store.load(path).then(
       (file) => show({ path, file, error: null, location: null }),
       (e: unknown) =>
-        show({ path, file: null, error: `Annotations not loaded: ${message(e)}`, location: null }),
+        show({ path, file: null, error: `Highlights not loaded: ${message(e)}`, location: null }),
     );
     return () => {
       cancelled = true;
@@ -77,7 +77,7 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
         })
         .catch((e: unknown) => {
           if (latest.current?.path !== path) return;
-          latest.current = { ...latest.current, error: `Annotations not reloaded: ${message(e)}` };
+          latest.current = { ...latest.current, error: `Highlights not reloaded: ${message(e)}` };
           setLoaded(latest.current);
         });
     });
@@ -104,7 +104,7 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
       .catch((e: unknown) => {
         // The change stays on screen; the error says it isn't on disk.
         if (latest.current?.path !== state.path) return;
-        latest.current = { ...latest.current, error: `Annotations not saved: ${message(e)}` };
+        latest.current = { ...latest.current, error: `Highlights not saved: ${message(e)}` };
         setLoaded(latest.current);
       });
   }
