@@ -8,6 +8,8 @@ interface Loaded {
   /** null when the stored file couldn't be read; it is then never written. */
   file: AnnotationFile | null;
   error: string | null;
+  /** The last save failed, so `file` has a change that is only on screen. */
+  unsaved: boolean;
   /** Where the last save went; null before the first save. */
   location: StorageLocation | null;
 }
@@ -43,9 +45,15 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
       setLoaded(next);
     };
     store.load(path).then(
-      (file) => show({ path, file, error: null, location: null }),
+      (file) => show({ path, file, error: null, unsaved: false, location: null }),
       (e: unknown) =>
-        show({ path, file: null, error: `Highlights not loaded: ${message(e)}`, location: null }),
+        show({
+          path,
+          file: null,
+          error: `Highlights not loaded: ${message(e)}`,
+          unsaved: false,
+          location: null,
+        }),
     );
     return () => {
       cancelled = true;
@@ -67,11 +75,18 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
         .then(async () => {
           const state = latest.current;
           // A failed save's change is only on screen; don't replace it.
-          if (state?.path !== path || (state.file && state.error)) return;
+          if (state?.path !== path || state.unsaved) return;
           const file = await store.load(path);
           // An edit made meanwhile merges the copy on disk when it saves.
           if (latest.current !== state) return;
-          if (state.file && serializeAnnotations(file) === serializeAnnotations(state.file)) return;
+          // After a reload that failed, the same file still has to clear its error.
+          if (
+            !state.error &&
+            state.file &&
+            serializeAnnotations(file) === serializeAnnotations(state.file)
+          ) {
+            return;
+          }
           latest.current = { ...state, file, error: null };
           setLoaded(latest.current);
         })
@@ -88,7 +103,7 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
     if (!store || !state || state.path !== path || !state.file) return;
     const base = state.file;
     const file = { ...base, highlights: change(base.highlights) };
-    const next = { ...state, file, error: null };
+    const next = { ...state, file, error: null, unsaved: false };
     latest.current = next;
     setLoaded(next);
     saving.current = saving.current
@@ -104,7 +119,11 @@ export function useAnnotations(store: AnnotationStore | null, path: string | nul
       .catch((e: unknown) => {
         // The change stays on screen; the error says it isn't on disk.
         if (latest.current?.path !== state.path) return;
-        latest.current = { ...latest.current, error: `Highlights not saved: ${message(e)}` };
+        latest.current = {
+          ...latest.current,
+          error: `Highlights not saved: ${message(e)}`,
+          unsaved: true,
+        };
         setLoaded(latest.current);
       });
   }
