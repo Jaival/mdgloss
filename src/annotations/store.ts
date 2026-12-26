@@ -148,11 +148,17 @@ export class AppDataStore implements AnnotationStore {
  *
  * Highlights found in app storage are shown along with the sidecar's, and
  * moved into the sidecar on the next save. App storage is then emptied, so a
- * highlight deleted later doesn't come back from there.
+ * highlight deleted later doesn't come back from there. A highlight in both
+ * places was changed while the sidecar couldn't be written, so the later
+ * `updated` wins.
  */
 export class LocalAnnotationStore implements AnnotationStore {
-  /** Per file, the ids of app-storage highlights that were merged in and still need moving. */
-  private pending = new Map<string, Set<string>>();
+  /**
+   * Per file with changes in app storage that still need moving, what the
+   * sidecar held before them. That is their base in the merge: the file the
+   * caller changed has them already, so they would look undone on disk.
+   */
+  private pending = new Map<string, AnnotationFile>();
 
   constructor(
     private sidecar: AnnotationStore,
@@ -171,10 +177,14 @@ export class LocalAnnotationStore implements AnnotationStore {
       return file;
     }
 
-    const ids = new Set(file.highlights.map((h) => h.id));
-    const moving = stored.highlights.filter((h) => !ids.has(h.id));
-    this.pending.set(markdownPath, new Set(moving.map((h) => h.id)));
-    return { ...file, highlights: [...file.highlights, ...moving] };
+    this.pending.set(markdownPath, file);
+    const fromApp = new Map(stored.highlights.map((h) => [h.id, h]));
+    const highlights = file.highlights.map((h) => {
+      const other = fromApp.get(h.id);
+      fromApp.delete(h.id);
+      return other && other.updated > h.updated ? other : h;
+    });
+    return { ...file, highlights: [...highlights, ...fromApp.values()] };
   }
 
   async save(
@@ -182,21 +192,16 @@ export class LocalAnnotationStore implements AnnotationStore {
     annotations: AnnotationFile,
     base: AnnotationFile,
   ): Promise<Saved> {
-    // Highlights moving from app storage aren't in the sidecar yet; to the
-    // merge they are new here, not deleted on disk.
-    const moving = this.pending.get(markdownPath);
-    const sidecarBase = moving
-      ? { ...base, highlights: base.highlights.filter((h) => !moving.has(h.id)) }
-      : base;
+    const inSidecar = this.pending.get(markdownPath);
     let saved: Saved;
     try {
-      saved = await this.sidecar.save(markdownPath, annotations, sidecarBase);
+      saved = await this.sidecar.save(markdownPath, annotations, inSidecar ?? base);
     } catch (e) {
       console.warn(`Could not write the sidecar for ${markdownPath}; using app storage`, e);
-      this.pending.delete(markdownPath);
+      this.pending.set(markdownPath, inSidecar ?? base);
       return this.app.save(markdownPath, annotations, base);
     }
-    if (moving) {
+    if (inSidecar) {
       const moved = { ...emptyAnnotations(baseName(markdownPath)), movedTo: "sidecar" };
       await this.app.save(markdownPath, moved, moved);
       this.pending.delete(markdownPath);
