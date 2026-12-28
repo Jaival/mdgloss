@@ -1,12 +1,18 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { FileText, MessageSquare, X } from "lucide-react";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { MOD_KEY } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import type { Highlight } from "../annotations/types";
 import { countLabel } from "../header/breadcrumb";
-import { progressLabel, readingProgress, tickPositions, type Tick } from "./reading";
+import {
+  groupTicks,
+  progressLabel,
+  readingProgress,
+  tickPositions,
+  type TickGroup,
+} from "./reading";
+import { TickButtons } from "./TickButtons";
 
 interface FocusChromeProps {
   /** The open file's name, or null when no file is open. */
@@ -23,6 +29,7 @@ interface FocusChromeProps {
   article: RefObject<HTMLElement | null>;
   onOpenPalette: () => void;
   onOpenNotes: () => void;
+  onSelectHighlight: (id: string) => void;
   onExitFocus: () => void;
 }
 
@@ -34,8 +41,9 @@ const BUTTON_PILL = `${PILL} outline-none hover:bg-accent hover:text-accent-fore
 /**
  * What focus mode shows over the reader (docs/DESIGN.md section 5): a progress
  * line along the top, the file-name pill that opens the palette, a quiet exit
- * pill, the notes pill, the progress and time left, and a tick per highlight
- * inset from the right edge so it clears the scrollbar.
+ * pill, the highlights pill, the progress and time left, and a tick per highlight
+ * inset from the right edge so it clears the scrollbar. The reader (App.tsx) keeps
+ * the text clear of the pills at the top.
  */
 export function FocusChrome({
   fileName,
@@ -46,10 +54,15 @@ export function FocusChrome({
   article,
   onOpenPalette,
   onOpenNotes,
+  onSelectHighlight,
   onExitFocus,
 }: FocusChromeProps) {
   const [progress, setProgress] = useState(0);
-  const [ticks, setTicks] = useState<Tick[]>([]);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [track, setTrack] = useState<{ height: number; groups: TickGroup[] }>({
+    height: 0,
+    groups: [],
+  });
 
   useEffect(() => {
     const root = scrollRoot.current;
@@ -66,7 +79,8 @@ export function FocusChrome({
           ? [{ id: h.id, color: h.color, top: mark.getBoundingClientRect().top - origin }]
           : [];
       });
-      setTicks(tickPositions(items, root.scrollHeight));
+      const height = trackRef.current?.clientHeight ?? 0;
+      setTrack({ height, groups: groupTicks(tickPositions(items, root.scrollHeight), height) });
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -146,19 +160,20 @@ export function FocusChrome({
             <Kbd>N</Kbd>
           </button>
           <div
-            aria-hidden
-            className="pointer-events-none absolute top-14 right-5 bottom-14 z-10 w-1 rounded-full bg-muted"
+            ref={trackRef}
+            role="group"
+            aria-label="Highlights in this document"
+            className="pointer-events-none absolute top-14 right-4 bottom-14 z-10 w-6"
           >
-            {ticks.map((tick) => (
-              <i
-                key={tick.id}
-                className={cn(
-                  "absolute -left-0.5 h-[3px] w-2 -translate-y-1/2 rounded-full",
-                  HIGHLIGHT_SOLID[tick.color],
-                )}
-                style={{ top: `${tick.at * 100}%` }}
-              />
-            ))}
+            <span aria-hidden className="absolute inset-y-0 right-1 w-1 rounded-full bg-muted" />
+            <TickButtons
+              groups={track.groups}
+              height={track.height}
+              highlights={highlights}
+              scrollRoot={scrollRoot}
+              onSelect={onSelectHighlight}
+              tickClassName="right-0.5 h-[3px] w-2 rounded-full"
+            />
           </div>
         </>
       )}

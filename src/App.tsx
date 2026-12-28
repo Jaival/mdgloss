@@ -103,6 +103,12 @@ interface DeletedHighlight {
   highlight: Highlight;
 }
 
+/** Where the text in view starts: below the strip that focus mode has at the top. */
+function visibleTop(reader: HTMLElement): number {
+  const padding = parseFloat(getComputedStyle(reader).scrollPaddingTop) || 0;
+  return reader.getBoundingClientRect().top + padding;
+}
+
 /** `platform` is fixed for the app's lifetime: the desktop app or the web demo. */
 function App({ platform }: { platform: Platform }) {
   const { fs, annotationStore, allowImages, windowFrame } = platform;
@@ -119,6 +125,8 @@ function App({ platform }: { platform: Platform }) {
   const isNarrow = useIsNarrow();
   const [railPane, setRailPane] = useState<RailPane>("files");
   const [railSidebarOpen, setRailSidebarOpen] = useState(true);
+  /** Paths of the folders closed in the rail's tree, kept while the Files pane is away. */
+  const [closedFolders, setClosedFolders] = useState<ReadonlySet<string>>(new Set());
   /** The narrow window's sidebar, a sheet over the text. Closed again whenever it can't show. */
   const [railSheetOpen, setRailSheetOpen] = useState(false);
   if (railSheetOpen && (!isNarrow || !isRail || focus)) setRailSheetOpen(false);
@@ -529,20 +537,22 @@ function App({ platform }: { platform: Platform }) {
 
   /**
    * The sidebar and margin come and go, so the text reflows: remember the block
-   * at the top of the reader and bring it back after the switch. The toolbar is
-   * placed for the old layout, so it closes.
+   * at the top of the reader and bring it back after the switch. At the start of
+   * the document it stays there, with the masthead in view. The toolbar is placed
+   * for the old layout, so it closes.
    */
   function switchMode(next: ReaderMode) {
     if (next === mode) return;
     setToolbar(null);
     const root = readerRef.current;
-    const rootTop = root?.getBoundingClientRect().top ?? 0;
+    const rootTop = root ? visibleTop(root) : 0;
     const block = [...(articleRef.current?.children ?? [])].find(
       (child) => child.getBoundingClientRect().bottom > rootTop,
     );
-    readingPlace.current = block
-      ? { block, offset: block.getBoundingClientRect().top - rootTop }
-      : null;
+    readingPlace.current =
+      block && root?.scrollTop
+        ? { block, offset: block.getBoundingClientRect().top - rootTop }
+        : null;
     setMode(next);
   }
 
@@ -551,7 +561,7 @@ function App({ platform }: { platform: Platform }) {
     const root = readerRef.current;
     readingPlace.current = null;
     if (!place || !root || !place.block.isConnected) return;
-    const rootTop = root.getBoundingClientRect().top;
+    const rootTop = visibleTop(root);
     root.scrollTop += place.block.getBoundingClientRect().top - rootTop - place.offset;
   }, [mode]);
 
@@ -619,6 +629,14 @@ function App({ platform }: { platform: Platform }) {
     setRailPane(pane);
   }
 
+  function toggleFolder(path: string) {
+    setClosedFolders((closed) => {
+      const next = new Set(closed);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+  }
+
   function handleColorFilterChange(next: HighlightColor | "all") {
     setColorFilter(next);
     setMarginTab("notes");
@@ -665,7 +683,11 @@ function App({ platform }: { platform: Platform }) {
   const readerArea = (
     <div className="relative flex min-h-0 flex-1">
       <div
-        className="@container min-w-0 flex-1 overflow-y-auto ring-ring outline-none ring-inset focus-visible:not-data-quiet-focus:ring-2"
+        className={cn(
+          "@container min-w-0 flex-1 overflow-y-auto ring-ring outline-none ring-inset focus-visible:not-data-quiet-focus:ring-2",
+          // As tall as the strip below: jumps, Tab and Page Down stop under it.
+          focus && "scroll-pt-12",
+        )}
         ref={readerRef}
         role="region"
         aria-label="Document"
@@ -673,6 +695,14 @@ function App({ platform }: { platform: Platform }) {
         // The toolbar is fixed in the window, so it would drift away from its text.
         onScroll={toolbar ? closeToolbar : undefined}
       >
+        {/* The text fades out here before it reaches focus mode's pills (FocusChrome.tsx).
+            In the scroll area, so it never lies over the scrollbar. */}
+        {focus && (
+          <div
+            aria-hidden
+            className="pointer-events-none sticky top-0 z-1 -mb-12 h-12 bg-linear-to-b from-background from-85% to-transparent"
+          />
+        )}
         {isRail && !focus && !doc && headerError && (
           <p
             role="alert"
@@ -683,7 +713,10 @@ function App({ platform }: { platform: Platform }) {
         )}
         {missing && (
           <p
-            className="mx-8 mt-4 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground"
+            className={cn(
+              "mx-8 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground",
+              focus ? "mt-14" : "mt-4",
+            )}
             role="status"
           >
             This file was deleted or moved. You are reading its last version and can&apos;t add
@@ -697,7 +730,8 @@ function App({ platform }: { platform: Platform }) {
           <div
             className={
               focus
-                ? undefined
+                ? // Room for the ticks at the right edge, clear of the comment markers.
+                  "@max-4xl:pr-6"
                 : "mx-auto grid max-w-[calc(var(--reader-measure)+20rem)] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:pr-4"
             }
           >
@@ -797,6 +831,7 @@ function App({ platform }: { platform: Platform }) {
           article={articleRef}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenNotes={() => setNotesOpen(true)}
+          onSelectHighlight={goToHighlight}
           onExitFocus={() => switchMode("annotate")}
         />
       )}
@@ -898,10 +933,13 @@ function App({ platform }: { platform: Platform }) {
   if (isRail) {
     const railSidebarProps = {
       activePane: railPane,
-      workspaceTitle: workspace?.title ?? null,
+      // A single open file is named by its row in the tree.
+      workspaceTitle: workspace?.root ? workspace.title : null,
       tree: workspace?.tree ?? [],
       selectedPath: doc?.path ?? null,
       onSelectFile: (path: string) => run(() => showFile(path)),
+      closedFolders,
+      onToggleFolder: toggleFolder,
       headings,
       counts: noteCounts,
       totalHighlights: listed.length,

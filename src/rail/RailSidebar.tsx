@@ -4,10 +4,15 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { cn } from "@/lib/utils";
 import type { TreeNode } from "../files/tree";
 import { focusReader } from "../focus/reader";
+import { countLabel } from "../header/breadcrumb";
 import { headingInView, type Heading } from "../markdown/headings";
 import type { RailPane } from "./IconRail";
 
 const VIEW_LINE = 80;
+
+/** A number of highlights. A section number is mono in the accent, so the two never look alike. */
+const COUNT =
+  "-my-px shrink-0 rounded-full border border-sidebar-border bg-background px-1.5 text-[11px] leading-4 font-medium text-muted-foreground tabular-nums";
 
 function findHeading(root: HTMLElement | null, id: string): Element | null | undefined {
   return root?.querySelector(`#${CSS.escape(id)}`);
@@ -19,6 +24,9 @@ interface RailSidebarProps {
   tree: TreeNode[];
   selectedPath: string | null;
   onSelectFile: (path: string) => void;
+  /** Paths of the folders that are closed in the tree. */
+  closedFolders: ReadonlySet<string>;
+  onToggleFolder: (path: string) => void;
   headings: readonly Heading[];
   counts: readonly number[];
   totalHighlights: number;
@@ -43,6 +51,8 @@ export function RailSidebar({
   tree,
   selectedPath,
   onSelectFile,
+  closedFolders,
+  onToggleFolder,
   headings,
   counts,
   totalHighlights,
@@ -62,12 +72,28 @@ export function RailSidebar({
         className,
       )}
     >
+      <div className="flex shrink-0 items-center justify-between px-2 pb-2 text-xs font-medium text-muted-foreground">
+        {activePane === "sections" ? (
+          <>
+            <span>Sections</span>
+            {totalHighlights > 0 && (
+              <span
+                className={COUNT}
+                aria-label={countLabel(totalHighlights, "highlight", "highlights")}
+              >
+                {totalHighlights}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="truncate">{workspaceTitle ?? "Files"}</span>
+        )}
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {activePane === "sections" ? (
           <SectionsPane
             headings={headings}
             counts={counts}
-            totalHighlights={totalHighlights}
             numbered={numbered}
             hasDocument={hasDocument}
             scrollRoot={scrollRoot}
@@ -79,6 +105,8 @@ export function RailSidebar({
             tree={tree}
             selectedPath={selectedPath}
             onSelectFile={onSelectFile}
+            closedFolders={closedFolders}
+            onToggleFolder={onToggleFolder}
           />
         )}
       </div>
@@ -88,14 +116,14 @@ export function RailSidebar({
           className="flex-1 rounded-md border border-sidebar-border bg-background px-2 py-1.5 text-xs font-medium text-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           onClick={onOpenFolder}
         >
-          Folder
+          Open folder
         </button>
         <button
           type="button"
           className="flex-1 rounded-md border border-sidebar-border bg-background px-2 py-1.5 text-xs font-medium text-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           onClick={onOpenFile}
         >
-          File
+          Open file
         </button>
       </div>
     </aside>
@@ -105,7 +133,6 @@ export function RailSidebar({
 function SectionsPane({
   headings,
   counts,
-  totalHighlights,
   numbered,
   hasDocument,
   scrollRoot,
@@ -113,7 +140,6 @@ function SectionsPane({
 }: {
   headings: readonly Heading[];
   counts: readonly number[];
-  totalHighlights: number;
   numbered: boolean;
   hasDocument: boolean;
   scrollRoot: RefObject<HTMLElement | null>;
@@ -164,14 +190,6 @@ function SectionsPane({
 
   return (
     <div>
-      <div className="flex items-center justify-between px-2 pb-2 text-xs font-medium text-muted-foreground">
-        <span>Sections</span>
-        {totalHighlights > 0 && (
-          <span className="font-mono text-[11px] font-semibold text-primary tabular-nums">
-            {totalHighlights}
-          </span>
-        )}
-      </div>
       {!hasDocument ? (
         <p className="px-2 text-xs text-muted-foreground">No file open.</p>
       ) : headings.length === 0 ? (
@@ -199,7 +217,7 @@ function SectionsPane({
                 >
                   <span className="flex min-w-0 items-baseline gap-1.5">
                     {num && (
-                      <span className="shrink-0 font-mono text-[10.5px] font-semibold text-primary tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-primary tabular-nums">
                         {num}
                       </span>
                     )}
@@ -207,8 +225,8 @@ function SectionsPane({
                   </span>
                   {counts[i] > 0 && (
                     <span
-                      className="shrink-0 font-mono text-[11px] font-semibold text-primary tabular-nums"
-                      aria-label={`${counts[i]} ${counts[i] === 1 ? "highlight" : "highlights"}`}
+                      className={COUNT}
+                      aria-label={countLabel(counts[i], "highlight", "highlights")}
                     >
                       {counts[i]}
                     </span>
@@ -223,22 +241,26 @@ function SectionsPane({
   );
 }
 
+interface TreeProps {
+  tree: TreeNode[];
+  selectedPath: string | null;
+  onSelectFile: (path: string) => void;
+  closedFolders: ReadonlySet<string>;
+  onToggleFolder: (path: string) => void;
+}
+
 function FilesPane({
   title,
   tree,
   selectedPath,
   onSelectFile,
+  closedFolders,
+  onToggleFolder,
 }: {
   title: string | null;
-  tree: TreeNode[];
-  selectedPath: string | null;
-  onSelectFile: (path: string) => void;
-}) {
+} & TreeProps) {
   return (
     <div>
-      <div className="flex items-center justify-between px-2 pb-2 text-xs font-medium text-muted-foreground">
-        <span className="truncate">{title ?? "Files"}</span>
-      </div>
       {tree.length === 0 ? (
         <p className="px-2 text-xs text-muted-foreground">
           {title ? "No markdown files in this folder." : "Open a folder or file below."}
@@ -251,6 +273,10 @@ function FilesPane({
               node={node}
               selectedPath={selectedPath}
               onSelectFile={onSelectFile}
+              closedFolders={closedFolders}
+              onToggleFolder={onToggleFolder}
+              // With folders in the list, files line up with the folder icons, past the arrows.
+              fileInset={tree.some((other) => other.kind === "directory") ? 1.25 : 0}
               depth={0}
             />
           ))}
@@ -264,24 +290,31 @@ function RailTreeItem({
   node,
   selectedPath,
   onSelectFile,
+  closedFolders,
+  onToggleFolder,
+  fileInset,
   depth,
 }: {
   node: TreeNode;
-  selectedPath: string | null;
-  onSelectFile: (path: string) => void;
+  /** Extra space before a file's icon, in rem. */
+  fileInset: number;
   depth: number;
-}) {
-  const paddingLeft = `${0.5 + depth * 0.75}rem`;
+} & Omit<TreeProps, "tree">) {
+  const indent = 0.5 + depth * 0.75;
 
   if (node.kind === "directory") {
     return (
       <li>
-        <Collapsible defaultOpen className="group/collapsible">
+        <Collapsible
+          open={!closedFolders.has(node.path)}
+          onOpenChange={() => onToggleFolder(node.path)}
+          className="group/collapsible"
+        >
           <CollapsibleTrigger asChild>
             <button
               type="button"
               className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-              style={{ paddingLeft }}
+              style={{ paddingLeft: `${indent}rem` }}
             >
               <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               <Folder className="size-3.5 shrink-0" />
@@ -296,6 +329,9 @@ function RailTreeItem({
                   node={child}
                   selectedPath={selectedPath}
                   onSelectFile={onSelectFile}
+                  closedFolders={closedFolders}
+                  onToggleFolder={onToggleFolder}
+                  fileInset={fileInset}
                   depth={depth + 1}
                 />
               ))}
@@ -318,7 +354,7 @@ function RailTreeItem({
           selected &&
             "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--primary)]",
         )}
-        style={{ paddingLeft }}
+        style={{ paddingLeft: `${indent + fileInset}rem` }}
         onClick={() => onSelectFile(node.path)}
       >
         <FileText className="size-3.5 shrink-0" />

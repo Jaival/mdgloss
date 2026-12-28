@@ -20,19 +20,19 @@ Do not hand-edit preset codes or build preset URLs manually. Use the CLI.
 
 ### Preset at a glance
 
-| Setting        | Value                                                           |
-| -------------- | --------------------------------------------------------------- |
-| Style          | De-`sera` shadcn/ui (sentence case, `rounded-md`)               |
-| Base color     | Neutral cool slate (Light/Dark) + warm paper (Sepia)            |
-| Accents        | Selectable: Cobalt (default), Signal Orange, Mono Ink           |
-| Layout         | Selectable: New (Gloss Rail) or Classic (persisted in Settings) |
-| Chart colors   | `teal`                                                          |
-| Interface font | IBM Plex Sans (user setting)                                    |
-| Editor font    | Obel Mono (user setting)                                        |
-| Icons          | Lucide (`lucide-react`)                                         |
-| Radius         | default — `0.625rem` (10px)                                     |
-| Menu accent    | `subtle`                                                        |
-| Menu color     | `default-translucent`                                           |
+| Setting        | Value                                                               |
+| -------------- | ------------------------------------------------------------------- |
+| Style          | De-`sera` shadcn/ui (sentence case, `rounded-md`)                   |
+| Base color     | Neutral cool slate (Light/Dark) + warm paper (Sepia)                |
+| Accents        | Selectable: Cobalt (default), Signal Orange, Mono Ink               |
+| Layout         | Selectable: Gloss Rail (default) or Classic (persisted in Settings) |
+| Chart colors   | `teal`                                                              |
+| Interface font | IBM Plex Sans (user setting)                                        |
+| Editor font    | Obel Mono (user setting)                                            |
+| Icons          | Lucide (`lucide-react`)                                             |
+| Radius         | default — `0.625rem` (10px)                                         |
+| Menu accent    | `subtle`                                                            |
+| Menu color     | `default-translucent`                                               |
 
 ## 2. Design intent
 
@@ -45,39 +45,37 @@ mdgloss is a reading tool first. The UI should step back so the document leads.
 
 ## 3. Color tokens
 
-All colors are OKLCH CSS variables set by the preset. **Use semantic tokens through Tailwind classes** (`bg-background`, `text-muted-foreground`, `border-border`). Never hard-code hex/oklch in components, and never write manual `dark:` color overrides. The tokens already swap in `.dark`.
+All colors are CSS variables in `src/index.css`: OKLCH for surfaces, text and lines, hex for the accents and the highlight ink. **Use semantic tokens through Tailwind classes** (`bg-background`, `text-muted-foreground`, `border-border`). Never hard-code hex/oklch in components, and never write manual `dark:` color overrides. The tokens already swap in `.dark`.
 
 ### Core
 
-| Token                | Light                        | Dark                         | Use for                        |
-| -------------------- | ---------------------------- | ---------------------------- | ------------------------------ |
-| `background`         | `oklch(1 0 0)`               | `oklch(0.148 0.004 228.8)`   | App + reading surface          |
-| `foreground`         | `oklch(0.148 0.004 228.8)`   | `oklch(0.987 0.002 197.1)`   | Body text                      |
-| `card`               | `oklch(1 0 0)`               | `oklch(0.218 0.008 223.9)`   | Comment cards, panels          |
-| `popover`            | `oklch(1 0 0)`               | `oklch(0.218 0.008 223.9)`   | Menus, highlight toolbar       |
-| `primary`            | `oklch(0.52 0.105 223.128)`  | `oklch(0.45 0.085 224.283)`  | Primary actions, active states |
-| `primary-foreground` | `oklch(0.984 0.019 200.873)` | same                         | Text on primary                |
-| `secondary`          | `oklch(0.967 0.001 286.375)` | `oklch(0.274 0.006 286.033)` | Secondary buttons              |
-| `muted`              | `oklch(0.963 0.002 197.1)`   | `oklch(0.275 0.011 216.9)`   | Code blocks, subtle fills      |
-| `muted-foreground`   | `oklch(0.56 0.021 213.5)`    | `oklch(0.723 0.014 214.4)`   | Metadata, timestamps, hints    |
-| `accent`             | `oklch(0.963 0.002 197.1)`   | `oklch(0.275 0.011 216.9)`   | Hover/selected row bg          |
-| `destructive`        | `oklch(0.577 0.245 27.325)`  | `oklch(0.704 0.191 22.216)`  | Delete annotation, errors      |
-| `border`             | `oklch(0.925 0.005 214.3)`   | `oklch(1 0 0 / 10%)`         | Dividers, outlines             |
-| `input`              | `oklch(0.925 0.005 214.3)`   | `oklch(1 0 0 / 15%)`         | Field borders                  |
-| `ring`               | `oklch(0.723 0.014 214.4)`   | `oklch(0.56 0.021 213.5)`    | Focus rings                    |
+The values are in `src/index.css`; change both together. `primary`, `primary-foreground` and `ring` come from the accent (below).
+
+| Token              | Light                        | Sepia                   | Dark                         | Use for                     |
+| ------------------ | ---------------------------- | ----------------------- | ---------------------------- | --------------------------- |
+| `background`       | `oklch(1 0 0)`               | `oklch(0.955 0.025 85)` | `oklch(0.155 0.012 258)`     | App + reading surface       |
+| `foreground`       | `oklch(0.148 0.004 228.8)`   | `oklch(0.27 0.035 60)`  | `oklch(0.955 0.008 250)`     | Body text                   |
+| `card`             | `oklch(1 0 0)`               | `oklch(0.975 0.018 85)` | `oklch(0.195 0.014 258)`     | Comment cards, panels       |
+| `popover`          | `oklch(1 0 0)`               | `oklch(0.975 0.018 85)` | `oklch(0.195 0.014 258)`     | Menus, highlight toolbar    |
+| `secondary`        | `oklch(0.967 0.001 286.375)` | `oklch(0.915 0.03 82)`  | `oklch(0.24 0.016 258)`      | Secondary buttons           |
+| `muted`            | `oklch(0.963 0.002 197.1)`   | `oklch(0.915 0.03 82)`  | `oklch(0.22 0.016 258)`      | Code blocks, subtle fills   |
+| `muted-foreground` | `oklch(0.45 0.022 240)`      | `oklch(0.46 0.04 65)`   | `oklch(0.73 0.018 250)`      | Metadata, timestamps, hints |
+| `accent`           | `oklch(0.95 0.006 235)`      | `oklch(0.895 0.032 82)` | `oklch(0.25 0.018 258)`      | Hover/selected row bg       |
+| `destructive`      | `oklch(0.577 0.245 27.325)`  | as Light                | `oklch(0.704 0.191 22.216)`  | Delete annotation, errors   |
+| `border`           | `oklch(0.91 0.008 240)`      | `oklch(0.84 0.035 80)`  | `oklch(0.88 0.02 250 / 12%)` | Dividers, outlines          |
+| `input`            | `oklch(0.86 0.01 240)`       | `oklch(0.82 0.035 80)`  | `oklch(0.88 0.02 250 / 18%)` | Field borders               |
 
 ### Sidebar
 
-| Token                        | Light                        | Dark                         |
-| ---------------------------- | ---------------------------- | ---------------------------- |
-| `sidebar`                    | `oklch(0.987 0.002 197.1)`   | `oklch(0.218 0.008 223.9)`   |
-| `sidebar-foreground`         | `oklch(0.148 0.004 228.8)`   | `oklch(0.987 0.002 197.1)`   |
-| `sidebar-primary`            | `oklch(0.609 0.126 221.723)` | `oklch(0.715 0.143 215.221)` |
-| `sidebar-primary-foreground` | `oklch(0.984 0.019 200.873)` | `oklch(0.302 0.056 229.695)` |
-| `sidebar-accent`             | `oklch(0.963 0.002 197.1)`   | `oklch(0.275 0.011 216.9)`   |
-| `sidebar-accent-foreground`  | `oklch(0.218 0.008 223.9)`   | `oklch(0.987 0.002 197.1)`   |
-| `sidebar-border`             | `oklch(0.925 0.005 214.3)`   | `oklch(1 0 0 / 10%)`         |
-| `sidebar-ring`               | `oklch(0.723 0.014 214.4)`   | `oklch(0.56 0.021 213.5)`    |
+`sidebar-primary`, `sidebar-primary-foreground` and `sidebar-ring` come from the accent too.
+
+| Token                       | Light                      | Sepia                   | Dark                         |
+| --------------------------- | -------------------------- | ----------------------- | ---------------------------- |
+| `sidebar`                   | `oklch(0.972 0.004 240)`   | `oklch(0.932 0.028 84)` | `oklch(0.13 0.012 258)`      |
+| `sidebar-foreground`        | `oklch(0.148 0.004 228.8)` | `oklch(0.27 0.035 60)`  | `oklch(0.955 0.008 250)`     |
+| `sidebar-accent`            | `oklch(0.94 0.008 240)`    | `oklch(0.89 0.032 82)`  | `oklch(0.22 0.018 258)`      |
+| `sidebar-accent-foreground` | `oklch(0.18 0.012 240)`    | `oklch(0.27 0.035 60)`  | `oklch(0.955 0.008 250)`     |
+| `sidebar-border`            | `oklch(0.91 0.008 240)`    | `oklch(0.84 0.035 80)`  | `oklch(0.88 0.02 250 / 12%)` |
 
 ### Charts (teal ramp, same in both themes)
 
@@ -166,11 +164,14 @@ The document is set larger than the UI.
 
 ### UI scale
 
-| Element                      | Class                                |
-| ---------------------------- | ------------------------------------ |
-| Sidebar items, menus         | `text-sm`                            |
-| Metadata, timestamps, counts | `text-xs text-muted-foreground`      |
-| Panel titles                 | `text-sm font-heading font-semibold` |
+| Element                                                      | Class                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| Menus, Classic sidebar, cards                                | `text-sm`                                                  |
+| Gloss Rail sidebar rows, pills                               | `text-xs`                                                  |
+| Comments in the Gloss Rail margin, "text not found" comments | `text-[13px] leading-snug`                                 |
+| Metadata, timestamps                                         | `text-xs text-muted-foreground`                            |
+| Counts, section numbers, dates in the Gloss Rail margin      | `text-[11px]` (the smallest size)                          |
+| Panel titles                                                 | `text-sm font-medium`; `text-xs` in the Gloss Rail sidebar |
 
 ### Reader tokens
 
@@ -189,13 +190,13 @@ Reading font size should be user-adjustable (S/M/L) later. That setting only cha
 
 ## 5. Layout
 
-Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic`) layouts in Settings (`localStorage` key `mdgloss.layout`).
+Users can toggle between **Gloss Rail** (`rail`) and **Classic** (`classic`) layouts in Settings (`localStorage` key `mdgloss.layout`).
 
-### New layout (Gloss Rail)
+### Gloss Rail layout
 
 ```
 ┌──┬──────────┬─┬───────────────────────────────────────────┐
-│R │ Sidebar  │S│  Masthead (folder / file · read time)     │
+│R │ Sidebar  │S│  Masthead (folders · read time)           │
 │a │ Sections │p│  Filter pills (All · Y · G · P · V | Orph)│
 │i │ Files    │i├───────────────────────────────┬───────────┤
 │l │          │n│   01 Section heading          │ ●───│ note│
@@ -206,15 +207,16 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 ```
 
 - **Zero top header bar, and nothing floating over the text.** Vertical space goes to the document; actions live on the rail. Only the undo bar appears over the page, for a few seconds.
-- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and the highlights list (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below it, so the filter can be seen and cleared at any scroll position.
-- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place; Files tab shows the workspace tree plus Folder/File actions in the footer. Below 800px of window width the sidebar is closed and opens as a `Sheet` (256px) over the text; picking a file or a heading closes it. A wider window shows it again as it was.
+- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar; the open pane's button has the `sidebar-accent` fill and 2px `primary` inset bar of a current row), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and the highlights list (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below it, so the filter can be seen and cleared at any scroll position.
+- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose, and the number of highlights in each section. A section number is mono in `primary`; a count is a neutral outlined pill. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place. Files tab shows the workspace tree: files line up with the folder icons and nested ones sit further in, and a folder stays closed until it is opened again, also when the pane or the mode changes. The pane's title stays in view while its list scrolls, and "Open folder" and "Open file" are in the footer. Below 800px of window width the sidebar is closed and opens as a `Sheet` (256px) over the text; picking a file or a heading closes it. A wider window shows it again as it was.
 - **Live vertical Gloss Spine (24px):** shows a live viewport bracket in `--primary` and clickable proportional colored ticks (`--highlight-*-solid`) for every highlight in the document, dimming non-matching ticks when filtered. Every target is at least 24×24px and none overlap: ticks closer than that share one, and each click goes to the next highlight in it (`groupTicks` in `src/focus/reading.ts`).
-- **Document Masthead:** breadcrumb/filename, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline "N not found" pill that switches the right margin to the "Text not found" list.
+- **Document Masthead:** the file's folders in `muted-foreground`, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline "N not found" pill that switches the right margin to the "Text not found" list.
 - **Unboxed Leader-Line Marginalia (`───●───│`):** each comment has a 1px line in its highlight's color from the edge of the text, at the highlight's own line, to the comment. The line is straight when the two are level and bends when the comment was pushed down. It is at 40% until the comment or its highlight is linked (below). ≥24×24px dot hit targets and no card shadows.
 - **Undo bar (`Ctrl/Cmd+Z`):** appears for 8 seconds after a highlight is deleted. Only the bar goes away: `Ctrl/Cmd+Z` still brings the highlight and its comment back until the next delete or until another file opens.
 
 ### Title bar
 
+- The file's name shows in at most two places. In the Gloss Rail layout they are the title bar and its row in the Files pane, in the Classic layout the header and that row, and in focus mode the title bar and the pill. The masthead gives only the folders; its tooltip has the full path.
 - Windows: mdgloss draws its own (`src/titlebar/`), because the native one can't show the app's colors. It is 32px high and shows "mdgloss — file.md" on the left and minimise, maximise and close on the right. An empty part of it drags the window; a double-click maximises. The Classic header takes its place there, with the same window buttons. Turned on by `decorations: false` in `src-tauri/tauri.windows.conf.json` and `Platform.windowFrame`.
 - macOS and Linux keep the native title bar, with "file.md — mdgloss" as its text.
 
@@ -257,11 +259,12 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 - Shows every highlight: a color filter set in the default mode has no controls here, so it is off until the reader leaves focus mode.
 - Hidden: the sidebar, the header and the margin. The document is one centered column; commented highlights show the in-text comment marker, as below 900px.
 - Over the reader (`src/focus/FocusChrome.tsx`), all `rounded-full` pills with a border, translucent `popover` fill and backdrop blur:
+  - Along the top, the text fades out in a 48px strip of `background`, so it never runs under the pills. The reader has the same `scroll-padding`: a jump, `Tab` and Page Down stop below the strip.
   - Top left: the file name, which opens the palette. With a folder open, the palette is the only way to other files.
   - Bottom left: progress and time left ("38% · 6 min left", "100% · done" at the end), in `muted-foreground`. Time left is the words after the scroll position at 230 words per minute.
   - Bottom right: "5 highlights", which opens the highlights `Sheet`. The `N` key does the same, in both modes.
   - Along the top: a 2px `primary` line as wide as the progress.
-  - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. Decorative (`aria-hidden`); `Tab`, the highlights pill and the palette reach the highlights by keyboard.
+  - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. The ticks are the same buttons as on the Gloss Spine (`src/focus/TickButtons.tsx`): a 24×24px target each, shared by ticks that are closer than that.
 - The maths (word count, progress, time left, tick places, the key rule) is in `src/focus/reading.ts` and `src/focus/keys.ts` with tests; `FocusChrome` only measures the reader on scroll and resize.
 - Highlighting and commenting are the same as in annotate mode: the toolbar and the comment popover.
 
@@ -269,7 +272,7 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 
 - Base radius `--radius: 0.625rem`. Use the derived tokens (`rounded-lg`, `rounded-md`, `rounded-sm`), not raw pixel values.
 - Highlights use `rounded-sm` with a tiny horizontal padding (`px-0.5`), so they look marked rather than boxed.
-- Elevation is light: borders before shadows. Popovers and the floating highlight toolbar get `shadow-md`; nothing else casts a shadow.
+- Elevation is light: borders before shadows. What floats over the page (popovers, menus, dialogs, sheets, the highlight toolbar, the undo bar) gets `shadow-md`. Cards get `shadow-sm`, in the highlights list and the Classic margin. Nothing in the Gloss Rail margin or the reader casts one.
 - Menus use the preset's translucent menu color with backdrop blur. Keep that; don't override menu backgrounds.
 
 ## 7. Icons
@@ -278,20 +281,21 @@ Lucide only (`lucide-react`). Default size `size-4` in UI, `size-3.5` in dense l
 
 Suggested mapping, so icons stay consistent:
 
-| Concept             | Icon                         |
-| ------------------- | ---------------------------- |
-| Highlight           | `Highlighter`                |
-| Comment             | `MessageSquare`              |
-| Bookmark            | `Bookmark` / `BookmarkCheck` |
-| Preview mode        | `BookOpen`                   |
-| Focus mode          | `BookOpen`                   |
-| Edit mode           | `PencilLine`                 |
-| Folder / file       | `Folder` / `FileText`        |
-| Outline             | `ListTree`                   |
-| Orphaned annotation | `Unlink`                     |
-| Export              | `Download`                   |
-| Jump (palette)      | `Search`                     |
-| Clear color filter  | `FunnelX`                    |
+| Concept             | Icon                                     |
+| ------------------- | ---------------------------------------- |
+| Highlight           | `Highlighter`                            |
+| Comment             | `MessageSquare`                          |
+| Bookmark            | `Bookmark` / `BookmarkCheck`             |
+| Preview mode        | `BookOpen`                               |
+| Focus mode          | `BookOpen`                               |
+| Theme: Sepia        | `Sunset` (with `Sun`, `Moon`, `Monitor`) |
+| Edit mode           | `PencilLine`                             |
+| Folder / file       | `Folder` / `FileText`                    |
+| Outline             | `ListTree`                               |
+| Orphaned annotation | `Unlink`                                 |
+| Export              | `Download`                               |
+| Jump (palette)      | `Search`                                 |
+| Clear color filter  | `FunnelX`                                |
 
 ## 8. Components and patterns
 
@@ -309,11 +313,11 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 
 **Text being commented on.** While the comment box is open on a new selection, the text keeps a yellow wash (the color it gets when saved) through the CSS Custom Highlight API, `::highlight(commenting)`. The box takes the browser's own selection away.
 
-**Orphaned annotations.** Shown in their own collapsible section at the bottom of the highlights list with the `Unlink` icon and a `muted` background. Never shown as errors; the text just moved.
+**Orphaned annotations.** Shown in their own collapsible section at the bottom of the highlights list with the `Unlink` icon. There, in the Gloss Rail margin and in the Classic header's popover they look the same (`OrphanList`): like a comment in the Gloss Rail margin, with a 2px left border in the highlight's color, on a `muted` background. Never shown as errors; the text just moved.
 
 **Mode switch.** Preview ↔ Edit is a two-option toggle in the toolbar. Edit mode (CodeMirror) uses the same background and mono font tokens so switching doesn't flash.
 
-**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Highlights** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, open the highlights list, "Enter focus mode" or "Leave focus mode", settings, theme with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. Each group shows 50 items at most. Bookmarks join when they exist.
+**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Highlights** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, open the highlights list, "Enter focus mode" or "Leave focus mode", settings, theme with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. **Files** come before **Headings** when the query matches a file's name. Each group shows 50 items at most. Bookmarks join when they exist.
 
 **Empty states.** Short sentence plus one action, or two when the sentence offers a choice (primary first, the other `outline`). Example: "Nothing open." `[Open folder]` `[Open file]`.
 
@@ -340,13 +344,14 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 - Accent is `[data-accent="cobalt" | "signal" | "mono"]` on `<html>`, persisted in `localStorage` (`mdgloss.accent`).
 - In Tauri, sync the native window title bar via `getCurrentWindow().setTheme(...)` on theme change (`null` for System, so the window keeps following the OS) so there's no light bar over a dark app.
 - **Sepia** is a light theme on warm paper. The `[data-theme="sepia"]` block in `src/index.css` overrides surfaces, text, lines, and highlight tokens; `markdown.css` darkens two syntax colors. Don't fork components for it, and don't write `sepia:` overrides.
-- Sepia contrast (WCAG): `foreground` on `background` 12.5:1, on `muted` 11:1; `muted-foreground` on `muted` 4.7:1; links on `background` 4.6:1; every syntax color on the code fill ≥ 4.7:1. Recheck these when a sepia token changes.
+- Sepia contrast (WCAG): `foreground` on `background` 12.5:1, on `muted` 11:1; `muted-foreground` on `muted` 4.7:1; links on `background` 4.6:1; every syntax color on the code fill ≥ 4.7:1. Scrollbars are `muted-foreground` at 70% on a clear track (at least 3:1), because the browser's own are white. Recheck these when a sepia token changes.
 - Focus mode is independent of the theme: any theme works in either mode. Its pills and track use only the theme tokens.
 
 ## 11. Accessibility
 
-- Body text on `background` passes WCAG AA in both themes with the preset values. Don't put body text on `muted` at smaller than 14px.
+- Body text on `background` passes WCAG AA in both themes with the preset values. Don't put text the user must read on `muted` at smaller than 13px.
 - `muted-foreground` is for secondary info only, never for content the user must read to use the app.
+- A highlight that a color filter hides keeps an underline of at least 3:1 on the page and on a code fill, in every theme (`muted-foreground` at 70%).
 - Highlights must keep text at AA contrast. If a new highlight color is added, check it against `foreground` in both themes.
 - Icon-only buttons need `aria-label`.
 

@@ -38,7 +38,7 @@ Decided 24 December 2026, after a full review of the Gloss Rail layout in the we
 
 ### 3. Polish: `feat/rail-polish`
 
-- **Rail and masthead:** a quieter active pane button; its own icon for Sepia (focus mode keeps `BookOpen`); masthead folders in muted text, so they stop looking like links; the file name in at most two places.
+- **Rail and masthead:** a quieter active pane button; its own icon for Sepia (focus mode keeps `BookOpen`); masthead folders in muted text, so they stop looking like links; the file name in at most two places (the title bar and the Files pane, so not in the masthead).
 - **Sidebar:** nested files indented further than their folder; "Open folder" and "Open file" on the buttons; closed folders stay closed when the pane changes; the Sections title stays in view; section numbers and highlight counts look different.
 - **Reader:** themed scrollbars in sepia; an underline of at least 3:1 on filtered-out highlights; margin comments at 13px; one style for "text not found" comments.
 - **Focus mode:** the file pill no longer covers the first line; ticks can be clicked.
