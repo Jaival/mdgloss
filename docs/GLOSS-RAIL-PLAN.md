@@ -47,7 +47,7 @@ Decided 24 December 2026, after a full review of the Gloss Rail layout in the we
 
 ### 4. Text size: `feat/text-size`
 
-A Small / Medium / Large setting in Settings and the palette. It changes only `--reader-size` (15 / 17 / 19px) and is saved as `mdgloss.textSize`. The heading scale and the margin follow, because both derive from it or re-measure on resize.
+A Small / Medium / Large setting in Settings and the palette. It changes only `--reader-size` (15 / 17 / 19px) and is saved as `mdgloss.textSize`. The heading scale and the margin follow, because both derive from it or re-measure on resize. The text column is 68ch at every size, and the reading place is kept.
 
 ## How each step is checked
 

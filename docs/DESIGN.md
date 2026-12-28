@@ -181,12 +181,14 @@ The reading view (`src/markdown/markdown.css`) takes its body and heading fonts,
 | ----------------------- | ------------------ | -------------------------------------------- |
 | `--font-reader`         | `var(--font-sans)` | Document body text                           |
 | `--font-reader-heading` | `var(--font-sans)` | Document headings H1–H6                      |
-| `--reader-size`         | `17px`             | Body size; the heading scale derives from it |
+| `--reader-size`         | `17px` (Medium)    | Body size; the heading scale derives from it |
 | `--reader-measure`      | `68ch`             | Line length of the text column               |
 
 Today both follow the interface font. They are separate tokens so a reading font can differ from the UI later without touching the reader styles.
 
-Reading font size should be user-adjustable (S/M/L) later. That setting only changes `--reader-size`.
+**Text size** is a setting: Small (15px), Medium (17px, the default) and Large (19px), in Settings and in the palette ("Text size: …"). It changes only `--reader-size`, through `data-text-size` on `<html>`, and is saved in `localStorage` (`mdgloss.textSize`). The app's own text keeps its size. The text at the top of the reader stays there when the size changes.
+
+`--reader-measure` is in `ch`, so it depends on the font size of the element that uses it. The masthead and the grid that holds the text and the margin carry the reader's size for that reason: the line is 68ch at every size, and equally long with and without the margin, when the window has the room.
 
 ## 5. Layout
 
@@ -317,7 +319,7 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 
 **Mode switch.** Preview ↔ Edit is a two-option toggle in the toolbar. Edit mode (CodeMirror) uses the same background and mono font tokens so switching doesn't flash.
 
-**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Highlights** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, open the highlights list, "Enter focus mode" or "Leave focus mode", settings, theme with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. **Files** come before **Headings** when the query matches a file's name. Each group shows 50 items at most. Bookmarks join when they exist.
+**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Highlights** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, open the highlights list, "Enter focus mode" or "Leave focus mode", settings, theme and text size with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. **Files** come before **Headings** when the query matches a file's name. Each group shows 50 items at most. Bookmarks join when they exist.
 
 **Empty states.** Short sentence plus one action, or two when the sentence offers a choice (primary first, the other `outline`). Example: "Nothing open." `[Open folder]` `[Open file]`.
 

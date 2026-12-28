@@ -29,7 +29,7 @@
   scroll-margin-top: 16px;
 }
 
-/* 32/24/20px at the default 17px reading size */
+/* 32/24/20px at the default 17px reading size (Medium) */
 .markdown-body h1 {
   font-size: calc(var(--reader-size) * 32 / 17);
   line-height: 1.2;

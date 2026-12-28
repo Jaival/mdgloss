@@ -348,6 +348,39 @@ test.describe("Gloss Rail", () => {
     expect(await scrollTop(page)).toBe(0);
   });
 
+  test("changes the text size, keeps the reading place and remembers the size", async ({
+    page,
+  }) => {
+    const paragraph = reader(page).locator("p").first();
+    const heading = reader(page).getByRole("heading", { name: "Shortest job first" });
+    const pick = async (query: string) => {
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.keyboard.type(query);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    };
+    await openSample(page, "scheduling.md");
+    await expect(paragraph).toHaveCSS("font-size", "17px");
+    await pick("shortest job");
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
+    const before = (await heading.boundingBox())!;
+
+    await pick("text size large");
+    await expect(paragraph).toHaveCSS("font-size", "19px");
+    const after = (await heading.boundingBox())!;
+    expect(Math.abs(after.y - before.y)).toBeLessThan(4);
+
+    await rail(page).getByRole("button", { name: "Settings" }).click();
+    const sizes = page.getByRole("dialog").getByRole("radiogroup", { name: "Text size" });
+    await expect(sizes.getByRole("radio", { name: "Large" })).toBeChecked();
+    await sizes.getByRole("radio", { name: "Small" }).click();
+    await expect(paragraph).toHaveCSS("font-size", "15px");
+
+    await page.reload();
+    await openSample(page, "scheduling.md");
+    await expect(paragraph).toHaveCSS("font-size", "15px");
+  });
+
   test("goes to a highlight from its tick in focus mode", async ({ page }) => {
     await openSample(page, "scheduling.md");
     await expect(marks(page)).toHaveCount(4);
