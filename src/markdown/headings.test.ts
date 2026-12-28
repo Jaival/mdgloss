@@ -1,7 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { countNotes, extractHeadings, headingInView, type Heading } from "./headings";
+import {
+  countNotes,
+  extractHeadings,
+  headingInView,
+  numbersOwnSections,
+  type Heading,
+} from "./headings";
 import { Markdown } from "./Markdown";
 
 describe("extractHeadings", () => {
@@ -71,5 +77,24 @@ describe("headingInView", () => {
   it("is -1 before the first heading and for no headings", () => {
     expect(headingInView([200, 600], 80)).toBe(-1);
     expect(headingInView([], 80)).toBe(-1);
+  });
+});
+
+describe("numbersOwnSections", () => {
+  const own = (source: string) => numbersOwnSections(extractHeadings(source));
+
+  it("sees a number the author wrote", () => {
+    for (const h of ["1. Setup", "2) Setup", "3: Setup", "1.2 Setup", "1.2. Setup"])
+      expect(own(`## ${h}\n`), h).toBe(true);
+  });
+
+  it("decides for the whole document", () => {
+    expect(own("## Overview\n\n## 1. Setup\n")).toBe(true);
+  });
+
+  it("ignores numbers that are part of the title, and other heading levels", () => {
+    for (const h of ["2024 review", "5 reasons to read", "Setup", "3D models"])
+      expect(own(`## ${h}\n`), h).toBe(false);
+    expect(own("# 1. Title\n\n### 1.1 Detail\n\n## Setup\n")).toBe(false);
   });
 });

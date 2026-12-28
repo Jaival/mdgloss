@@ -20,27 +20,28 @@ Do not hand-edit preset codes or build preset URLs manually. Use the CLI.
 
 ### Preset at a glance
 
-| Setting        | Value                            |
-| -------------- | -------------------------------- |
-| Style          | `sera`                           |
-| Base color     | `mist` (cool blue-grey neutrals) |
-| Theme / accent | `cyan`                           |
-| Chart colors   | `teal`                           |
-| Interface font | IBM Plex Sans (user setting)     |
-| Editor font    | Obel Mono (user setting)         |
-| Icons          | Lucide (`lucide-react`)          |
-| Radius         | default — `0.625rem` (10px)      |
-| Menu accent    | `subtle`                         |
-| Menu color     | `default-translucent`            |
+| Setting        | Value                                                           |
+| -------------- | --------------------------------------------------------------- |
+| Style          | De-`sera` shadcn/ui (sentence case, `rounded-md`)               |
+| Base color     | Neutral cool slate (Light/Dark) + warm paper (Sepia)            |
+| Accents        | Selectable: Cobalt (default), Signal Orange, Mono Ink           |
+| Layout         | Selectable: New (Gloss Rail) or Classic (persisted in Settings) |
+| Chart colors   | `teal`                                                          |
+| Interface font | IBM Plex Sans (user setting)                                    |
+| Editor font    | Obel Mono (user setting)                                        |
+| Icons          | Lucide (`lucide-react`)                                         |
+| Radius         | default — `0.625rem` (10px)                                     |
+| Menu accent    | `subtle`                                                        |
+| Menu color     | `default-translucent`                                           |
 
 ## 2. Design intent
 
 mdgloss is a reading tool first. The UI should step back so the document leads.
 
-- **Calm, cool, quiet.** Mist neutrals with a single cyan accent. The accent marks the current thing: active file, focused control, selected annotation. Nothing else.
-- **Text is the hero.** Long-form readability beats density. Chrome (sidebars, toolbars) is lighter in weight and contrast than the document.
-- **Annotations are the only loud color.** Highlights carry the user's meaning, so they get saturated color; the interface around them doesn't.
-- **Desktop-native feel.** It runs in Tauri, so it should feel like an app, not a website: no hover-only affordances, no page-level scroll on the shell, keyboard-first.
+- **Calm, legible, quiet.** Neutral surfaces paired with one user-chosen accent (**Cobalt**, **Signal Orange**, or **Mono Ink**), all verified ≥ 4.88:1 WCAG AA across Light, Sepia, and Dark. The accent marks the current thing: active file/section, focused control, selected filter, viewport bracket, and section numbers. Nothing else.
+- **Text is the hero.** Long-form readability beats density. Chrome (rail, sidebars) is lighter in weight and contrast than the document, and always follows the active theme (Light, Sepia, or Dark).
+- **Annotations are the only loud color.** Highlights carry the user's meaning, so they get translucent wash fills in prose (`--highlight-*`) and opaque ink tokens (`--highlight-*-solid`) for spine ticks, leader lines, margin dots, and filter pills.
+- **Desktop-native feel.** It runs in Tauri, so it should feel like an app, not a website: no hover-only affordances, no page-level scroll on the shell, keyboard-first, title bar in the active theme.
 
 ## 3. Color tokens
 
@@ -84,9 +85,19 @@ All colors are OKLCH CSS variables set by the preset. **Use semantic tokens thro
 
 Only relevant if mdgloss adds reading stats later.
 
+### Accents (`[data-accent]`)
+
+Three selectable accents persisted in `localStorage` (`mdgloss.accent`), applied as `data-accent="cobalt" | "signal" | "mono"` on `<html>`. They override `--primary`, `--primary-foreground`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--link`, `--ring`, and `--sidebar-ring` across all three themes (all ≥ 4.88:1 contrast on primary fills and ≥ 3:1 focus rings):
+
+| Accent (`data-accent`)   | Light     | Sepia     | Dark      |
+| ------------------------ | --------- | --------- | --------- |
+| Cobalt (`cobalt`)        | `#1B4DFF` | `#1743DB` | `#6B93FF` |
+| Signal Orange (`signal`) | `#C2410C` | `#B83B09` | `#FF8042` |
+| Mono Ink (`mono`)        | `#181B22` | `#2B2218` | `#E8ECF4` |
+
 ### mdgloss extension: highlight colors
 
-Not part of the preset. Add these to `src/index.css` alongside the preset vars. They are translucent so text stays readable in both themes, and they're picked to stay distinct from the cyan UI accent.
+Not part of the preset. Add these to `src/index.css` alongside the preset vars. Translucent `--highlight-*` tokens keep prose text readable; opaque `--highlight-*-solid` ink tokens drive margin dots, leader lines, spine ticks, and filter pills.
 
 ```css
 :root {
@@ -94,18 +105,26 @@ Not part of the preset. Add these to `src/index.css` alongside the preset vars. 
   --highlight-green: oklch(0.88 0.14 150 / 50%);
   --highlight-pink: oklch(0.85 0.12 0 / 45%);
   --highlight-purple: oklch(0.82 0.1 300 / 45%);
+  --highlight-yellow-solid: #a87700;
+  --highlight-green-solid: #0e9f6e;
+  --highlight-pink-solid: #e11d48;
+  --highlight-purple-solid: #7c3aed;
+}
+[data-theme="sepia"] {
+  --highlight-yellow-solid: #9c6d00;
+  --highlight-green-solid: #0f875b;
+  --highlight-pink-solid: #c81e4b;
+  --highlight-purple-solid: #6d28d9;
 }
 .dark {
   --highlight-yellow: oklch(0.75 0.15 95 / 35%);
   --highlight-green: oklch(0.7 0.14 150 / 35%);
   --highlight-pink: oklch(0.68 0.15 0 / 35%);
   --highlight-purple: oklch(0.65 0.13 300 / 35%);
-}
-@theme inline {
-  --color-highlight-yellow: var(--highlight-yellow);
-  --color-highlight-green: var(--highlight-green);
-  --color-highlight-pink: var(--highlight-pink);
-  --color-highlight-purple: var(--highlight-purple);
+  --highlight-yellow-solid: #facc15;
+  --highlight-green-solid: #34d399;
+  --highlight-pink-solid: #fb7185;
+  --highlight-purple-solid: #a78bfa;
 }
 ```
 
@@ -170,6 +189,37 @@ Reading font size should be user-adjustable (S/M/L) later. That setting only cha
 
 ## 5. Layout
 
+Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic`) layouts in Settings (`localStorage` key `mdgloss.layout`).
+
+### New layout (Gloss Rail)
+
+```
+┌──┬──────────┬─┬───────────────────────────────────────────┐
+│R │ Sidebar  │S│  Masthead (folder / file · read time)     │
+│a │ Sections │p│  Filter pills (All · Y · G · P · V | Orph)│
+│i │ Files    │i├───────────────────────────────┬───────────┤
+│l │          │n│   01 Section heading          │ ●───│ note│
+│  │ (follows │e│      Document (68ch)          │           │
+│42│  theme)  │24│                              │ ●───│ note│
+│px│          │px│                              │           │
+└──┴──────────┴─┴───────────────────────────────┴───────────┘
+```
+
+- **Zero top header bar, and nothing floating over the text.** Vertical space goes to the document; actions live on the rail. Only the undo bar appears over the page, for a few seconds.
+- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and Notes (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below Notes, so the filter can be seen and cleared at any scroll position.
+- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place; Files tab shows the workspace tree plus Folder/File actions in the footer.
+- **Live vertical Gloss Spine (24px):** shows a live viewport bracket in `--primary` and clickable proportional colored ticks (`--highlight-*-solid`) for every highlight in the document, dimming non-matching ticks when filtered. Every target is at least 24×24px and none overlap: ticks closer than that share one, and each click goes to the next highlight in it (`groupTicks` in `src/focus/reading.ts`).
+- **Document Masthead:** breadcrumb/filename, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline orphan pill switching the right margin between live glosses and orphaned annotations.
+- **Unboxed Leader-Line Marginalia (`●───│`):** points directly at the highlighted line with ≥24×24px dot hit targets and no card shadows.
+- **Undo bar (`Ctrl/Cmd+Z`):** appears briefly when deleting a highlight so comments are recoverable.
+
+### Title bar
+
+- Windows: mdgloss draws its own (`src/titlebar/`), because the native one can't show the app's colors. It is 32px high and shows "mdgloss — file.md" on the left and minimise, maximise and close on the right. An empty part of it drags the window; a double-click maximises. The Classic header takes its place there, with the same window buttons. Turned on by `decorations: false` in `src-tauri/tauri.windows.conf.json` and `Platform.windowFrame`.
+- macOS and Linux keep the native title bar, with "file.md — mdgloss" as its text.
+
+### Classic layout
+
 ```
 ┌──────────┬─────────────────────────────────────────────┐
 │ Sidebar  │  Header (breadcrumb · chips · actions)      │
@@ -204,11 +254,12 @@ Reading font size should be user-adjustable (S/M/L) later. That setting only cha
 ```
 
 - A second mode beside the default (annotate) one, for reading. Switch with the header's `BookOpen` button, `Ctrl/Cmd+.`, or the palette ("Enter focus mode" / "Leave focus mode"). `Esc` leaves it, but only when nothing else is open (palette, popover, sheet, dialog, highlight toolbar): `Esc` closes that first. `src/focus/mode.ts` stores the mode in `localStorage` (`mdgloss.mode`).
+- Shows every highlight: a color filter set in the default mode has no controls here, so it is off until the reader leaves focus mode.
 - Hidden: the sidebar, the header and the margin. The document is one centered column; commented highlights show the in-text comment marker, as below 900px.
 - Over the reader (`src/focus/FocusChrome.tsx`), all `rounded-full` pills with a border, translucent `popover` fill and backdrop blur:
   - Top left: the file name, which opens the palette. With a folder open, the palette is the only way to other files.
   - Bottom left: progress and time left ("38% · 6 min left", "100% · done" at the end), in `muted-foreground`. Time left is the words after the scroll position at 230 words per minute.
-  - Bottom right: "N notes", which opens the notes `Sheet`. `N` does the same.
+  - Bottom right: "N notes", which opens the notes `Sheet`. `N` does the same, in both modes.
   - Along the top: a 2px `primary` line as wide as the progress.
   - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. Decorative (`aria-hidden`); the notes pill and palette reach the highlights by keyboard.
 - The maths (word count, progress, time left, tick places, the key rule) is in `src/focus/reading.ts` and `src/focus/keys.ts` with tests; `FocusChrome` only measures the reader on scroll and resize.
@@ -239,6 +290,8 @@ Suggested mapping, so icons stay consistent:
 | Outline             | `ListTree`                   |
 | Orphaned annotation | `Unlink`                     |
 | Export              | `Download`                   |
+| Jump (palette)      | `Search`                     |
+| Clear color filter  | `FunnelX`                    |
 
 ## 8. Components and patterns
 
@@ -270,15 +323,17 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 - Use `tw-animate-css` utilities (included by the preset). Keep durations 120–200ms, ease-out.
 - Respect `prefers-reduced-motion`: no scroll pulse, instant panel open.
 - Focus rings come from `ring`/`outline-ring/50` (set in the preset's base layer). Never remove focus outlines.
+- The reader is where the keyboard rests. It takes focus when a file opens, on a mode switch, and after a jump (palette, Sections, spine, notes panel), so Page Down, Space and the arrows always scroll the document (`focusReader` in `src/focus/reader.ts`). It shows its focus ring only when reached with `Tab`.
 - Everything reachable by keyboard. Shortcuts shown in tooltips (`Tooltip` + `<kbd>`).
 - No hover-only controls. Anything revealed on hover must also be reachable by focus.
 
 ## 10. Theming
 
 - Settings: System (default, follows the OS), Light, Dark, Sepia. Pick one in the header theme menu or the palette ("Theme: …"). `src/theme.ts` stores the setting in `localStorage` (`mdgloss.theme`).
-- Theme is a class on `<html>`: `.dark` or `.sepia`; light has none. `color-scheme` is `dark` only for dark, so sepia keeps light native controls.
-- In Tauri, match the window title bar to `background` on theme change so there's no light bar over a dark app.
-- **Sepia** is a light theme on warm paper. The `.sepia` block in `src/index.css` overrides only surfaces, text and lines: `background`, `foreground`, `card`, `popover`, `secondary`, `muted`, `accent` (with their `-foreground`), `border`, `input`, and the sidebar surface tokens. Primary, ring, destructive and charts stay light. It also raises the four highlight colors (the light ones fade into the paper), and `markdown.css` darkens two syntax colors. Don't fork components for it, and don't write `sepia:` overrides.
+- Theme is `.dark` class on `<html>` for Dark and `[data-theme="sepia"]` attribute on `<html>` for Sepia (never a `.sepia` class, which collides with Tailwind v4's `filter: sepia(100%)` utility); Light has neither. `color-scheme` is `dark` only for Dark, so Sepia keeps light native controls.
+- Accent is `[data-accent="cobalt" | "signal" | "mono"]` on `<html>`, persisted in `localStorage` (`mdgloss.accent`).
+- In Tauri, sync the native window title bar via `getCurrentWindow().setTheme(...)` on theme change (`null` for System, so the window keeps following the OS) so there's no light bar over a dark app.
+- **Sepia** is a light theme on warm paper. The `[data-theme="sepia"]` block in `src/index.css` overrides surfaces, text, lines, and highlight tokens; `markdown.css` darkens two syntax colors. Don't fork components for it, and don't write `sepia:` overrides.
 - Sepia contrast (WCAG): `foreground` on `background` 12.5:1, on `muted` 11:1; `muted-foreground` on `muted` 4.7:1; links on `background` 4.6:1; every syntax color on the code fill ≥ 4.7:1. Recheck these when a sepia token changes.
 - Focus mode is independent of the theme: any theme works in either mode. Its pills and track use only the theme tokens.
 

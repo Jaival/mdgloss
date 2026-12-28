@@ -1,8 +1,9 @@
 import { useEffect, useState, type RefObject } from "react";
-import { FileText, MessageSquare } from "lucide-react";
+import { FileText, MessageSquare, X } from "lucide-react";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { MOD_KEY } from "@/lib/keys";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT_FILL } from "../annotations/colors";
+import { HIGHLIGHT_SOLID } from "../annotations/colors";
 import type { Highlight } from "../annotations/types";
 import { countLabel } from "../header/breadcrumb";
 import { progressLabel, readingProgress, tickPositions, type Tick } from "./reading";
@@ -22,18 +23,19 @@ interface FocusChromeProps {
   article: RefObject<HTMLElement | null>;
   onOpenPalette: () => void;
   onOpenNotes: () => void;
+  onExitFocus: () => void;
 }
 
 /** A floating rounded label over the reader (mockup B). */
 const PILL =
-  "absolute z-10 flex items-center gap-1.5 rounded-full border bg-popover/85 px-2.5 py-1 text-xs text-popover-foreground backdrop-blur-sm [&_svg]:size-3.5";
+  "absolute z-10 flex items-center gap-1.5 rounded-full border bg-popover/90 px-2.5 py-1 text-xs text-popover-foreground backdrop-blur-sm [&_svg]:size-3.5";
 const BUTTON_PILL = `${PILL} outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring`;
 
 /**
  * What focus mode shows over the reader (docs/DESIGN.md section 5): a progress
- * line along the top, the file-name pill that opens the palette, the notes
- * pill, the progress and time left, and a tick per highlight on the right
- * edge. The maths is in reading.ts; this only measures the reader.
+ * line along the top, the file-name pill that opens the palette, a quiet exit
+ * pill, the notes pill, the progress and time left, and a tick per highlight
+ * inset from the right edge so it clears the scrollbar.
  */
 export function FocusChrome({
   fileName,
@@ -44,6 +46,7 @@ export function FocusChrome({
   article,
   onOpenPalette,
   onOpenNotes,
+  onExitFocus,
 }: FocusChromeProps) {
   const [progress, setProgress] = useState(0);
   const [ticks, setTicks] = useState<Tick[]>([]);
@@ -92,7 +95,7 @@ export function FocusChrome({
       )}
       <button
         type="button"
-        className={cn(BUTTON_PILL, "top-3 left-3 max-w-[50%]")}
+        className={cn(BUTTON_PILL, "top-3 left-3 max-w-[48%]")}
         aria-label={`${fileName ?? "mdgloss"}: open the command palette`}
         title="Command palette"
         onClick={onOpenPalette}
@@ -100,15 +103,27 @@ export function FocusChrome({
         <FileText aria-hidden />
         <span className="min-w-0 truncate font-medium">{fileName ?? "mdgloss"}</span>
         <KbdGroup>
-          <Kbd>Ctrl</Kbd>
+          <Kbd>{MOD_KEY}</Kbd>
           <Kbd>K</Kbd>
         </KbdGroup>
+      </button>
+      <button
+        type="button"
+        className={cn(BUTTON_PILL, "top-3 right-6 text-muted-foreground")}
+        aria-label="Exit focus mode"
+        aria-keyshortcuts="Escape"
+        title="Exit focus mode (Esc)"
+        onClick={onExitFocus}
+      >
+        <X aria-hidden />
+        <span>Exit</span>
+        <Kbd>Esc</Kbd>
       </button>
       {error && (
         <span
           role="alert"
           title={error}
-          className={cn(PILL, "top-3 right-8 max-w-[40%] truncate text-destructive")}
+          className={cn(PILL, "top-12 right-6 max-w-[40%] truncate text-destructive")}
         >
           {error}
         </span>
@@ -120,7 +135,7 @@ export function FocusChrome({
           </span>
           <button
             type="button"
-            className={cn(BUTTON_PILL, "right-8 bottom-3")}
+            className={cn(BUTTON_PILL, "right-6 bottom-3")}
             title="Notes"
             aria-label={`${countLabel(highlights.length, "note", "notes")}: open the notes`}
             aria-keyshortcuts="N"
@@ -132,14 +147,14 @@ export function FocusChrome({
           </button>
           <div
             aria-hidden
-            className="pointer-events-none absolute top-14 right-3 bottom-14 z-10 w-1 rounded-full bg-muted"
+            className="pointer-events-none absolute top-14 right-5 bottom-14 z-10 w-1 rounded-full bg-muted"
           >
             {ticks.map((tick) => (
               <i
                 key={tick.id}
                 className={cn(
                   "absolute -left-0.5 h-[3px] w-2 -translate-y-1/2 rounded-full",
-                  HIGHLIGHT_FILL[tick.color],
+                  HIGHLIGHT_SOLID[tick.color],
                 )}
                 style={{ top: `${tick.at * 100}%` }}
               />

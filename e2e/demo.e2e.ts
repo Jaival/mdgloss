@@ -119,3 +119,80 @@ test("comments on a selection, and keeps the comment after a reload", async ({ p
   await expect(marks(page)).toHaveCount(4);
   await expect(margin.getByText("Minor fault vs major fault: is the page on disk?")).toBeVisible();
 });
+
+test.describe("Gloss Rail", () => {
+  const region = (page: Page) => page.getByRole("region", { name: "Document" });
+  const scrollTop = (page: Page) => region(page).evaluate((el) => el.scrollTop);
+  const rail = (page: Page) => page.getByRole("navigation", { name: "Primary rail" });
+
+  test.beforeEach(async ({ page }) => {
+    // Short enough that every sample scrolls.
+    await page.setViewportSize({ width: 1400, height: 500 });
+  });
+
+  test("scrolls with the keyboard as soon as a file opens", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await expect(marks(page)).toHaveCount(4);
+    await expect(region(page)).toBeFocused();
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(100);
+  });
+
+  test("gives the keyboard to the document after a jump from the palette", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await rail(page).getByRole("button", { name: "Jump to a heading, file or note" }).click();
+    await page.getByRole("option").first().click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(region(page)).toBeFocused();
+  });
+
+  test("opens the notes with N outside focus mode", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    await expect(marks(page)).toHaveCount(4);
+    await page.keyboard.press("n");
+    await expect(page.getByRole("dialog", { name: "Notes" })).toBeVisible();
+  });
+
+  test("clears a colour filter from the rail, and drops it in focus mode", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    const dimmed = reader(page).locator("mark[data-dimmed]");
+    await page
+      .getByRole("group", { name: "Filter highlights" })
+      .getByRole("button", { name: /^Yellow/ })
+      .click();
+    await expect(dimmed).not.toHaveCount(0);
+
+    await page.keyboard.press("ControlOrMeta+.");
+    await expect(page.getByRole("button", { name: "Exit focus mode" })).toBeVisible();
+    await expect(dimmed).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dimmed).not.toHaveCount(0);
+
+    await page.keyboard.press("End");
+    await rail(page).getByRole("button", { name: "Clear filter: Yellow" }).click();
+    await expect(dimmed).toHaveCount(0);
+    await expect(region(page)).toBeFocused();
+  });
+
+  test("gives every spine tick a target that can be clicked", async ({ page }) => {
+    await openSample(page, "scheduling.md");
+    const targets = page
+      .getByRole("group", { name: "Highlights in this document" })
+      .getByRole("button");
+    await expect(targets).not.toHaveCount(0);
+    for (const target of await targets.all()) {
+      const box = (await target.boundingBox())!;
+      expect(Math.round(box.width)).toBeGreaterThanOrEqual(24);
+      expect(Math.round(box.height)).toBeGreaterThanOrEqual(24);
+      // Fails when another target covers this one's centre.
+      await target.click({ trial: true });
+    }
+  });
+
+  test("keeps the close button in view while the settings scroll", async ({ page }) => {
+    await rail(page).getByRole("button", { name: "Settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await dialog.getByRole("radio").last().scrollIntoViewIfNeeded();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
+  });
+});
