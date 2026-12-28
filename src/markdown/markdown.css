@@ -1,14 +1,13 @@
-/* Reading layout for rendered markdown. Colours are the design tokens in index.css;
-   the scale follows docs/DESIGN.md section 4. */
+/* Reading layout for rendered markdown. Colours, fonts, size and measure are the
+   design tokens in index.css; the scale follows docs/DESIGN.md section 4. */
 .markdown-body {
   /* Containing block for the comment markers in the margin. */
   position: relative;
-  /* Reading size. A future S/M/L setting only needs to change this. */
-  --reader-size: 17px;
 
-  /* 68ch of text, plus the px-8 side padding the article carries. */
-  max-width: calc(68ch + 4rem);
+  /* The measure of text, plus the px-8 side padding the article carries. */
+  max-width: calc(var(--reader-measure) + 4rem);
   margin: 0 auto;
+  font-family: var(--font-reader);
   font-size: var(--reader-size);
   line-height: 1.7;
   overflow-wrap: break-word;
@@ -24,13 +23,13 @@
 
 .markdown-body :is(h1, h2, h3, h4, h5, h6) {
   margin: 1.6em 0 0.6em;
-  font-family: var(--font-heading);
+  font-family: var(--font-reader-heading);
   line-height: 1.4;
   font-weight: 600;
   scroll-margin-top: 16px;
 }
 
-/* 32/24/20px at the default 17px reading size */
+/* 32/24/20px at the default 17px reading size (Medium) */
 .markdown-body h1 {
   font-size: calc(var(--reader-size) * 32 / 17);
   line-height: 1.2;
@@ -67,12 +66,35 @@
   text-decoration: none;
 }
 
+/* Mono Ink matches body text colour, so links stay underlined for WCAG 1.4.1. */
+[data-accent="mono"] .markdown-body a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .markdown-body a:hover {
   text-decoration: underline;
 }
 
 .markdown-body :is(ul, ol) {
   padding-left: 2em;
+}
+
+/* Restore list markers cleared by Tailwind v4 preflight. */
+.markdown-body ul {
+  list-style-type: disc;
+}
+
+.markdown-body ul ul {
+  list-style-type: circle;
+}
+
+.markdown-body ul ul ul {
+  list-style-type: square;
+}
+
+.markdown-body ol {
+  list-style-type: decimal;
 }
 
 .markdown-body li + li {
@@ -138,7 +160,7 @@
 
 .markdown-body code,
 .markdown-body pre {
-  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  font-family: var(--font-mono);
   /* 14.5px at the default 17px reading size */
   font-size: calc(14.5em / 17);
 }
@@ -225,6 +247,12 @@
   --hl-addition: #aff5b4;
   --hl-deletion-bg: #67060c;
   --hl-deletion: #ffdcd7;
+}
+
+/* Sepia keeps the light palette; these two drop below 4.5:1 on its darker code fill. */
+[data-theme="sepia"] {
+  --hl-keyword: #b31d28;
+  --hl-title: #6f42c1;
 }
 
 .hljs-keyword,
@@ -315,18 +343,61 @@
 
 .markdown-body mark.highlight-yellow {
   background: var(--highlight-yellow);
+  --mark-line: var(--highlight-yellow-solid);
 }
 
 .markdown-body mark.highlight-green {
   background: var(--highlight-green);
+  --mark-line: var(--highlight-green-solid);
 }
 
 .markdown-body mark.highlight-pink {
   background: var(--highlight-pink);
+  --mark-line: var(--highlight-pink-solid);
 }
 
 .markdown-body mark.highlight-purple {
   background: var(--highlight-purple);
+  --mark-line: var(--highlight-purple-solid);
+}
+
+/* Non-matching highlights when a color filter pill is active: strip the wash
+   without dimming the prose text itself so body contrast stays >= 4.5:1. */
+.markdown-body mark.highlight[data-dimmed] {
+  background: transparent;
+  /* 3:1 or more on the page and on a code fill, in every theme. */
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+}
+
+/* The pointer or the focus is on this highlight or on its note (MarginNotes.tsx). */
+.markdown-body mark.highlight[data-linked] {
+  box-shadow: inset 0 -2px 0 var(--mark-line);
+}
+
+/* The selection a comment is being written on (App.tsx). It looks like the
+   highlight it becomes when the comment is saved. */
+::highlight(commenting) {
+  background-color: var(--highlight-yellow);
+}
+
+/* Numbered 01 / 02 / 03 H2 section counters for the Gloss Rail layout.
+   Skip empty headings so the counter stays in sync with extractHeadings(). */
+.markdown-body[data-numbered-sections] {
+  counter-reset: mdgloss-section;
+}
+
+.markdown-body[data-numbered-sections] h2:not(:empty) {
+  counter-increment: mdgloss-section;
+}
+
+.markdown-body[data-numbered-sections] h2:not(:empty)::before {
+  content: counter(mdgloss-section, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.65em;
+  font-weight: 600;
+  color: var(--primary);
+  margin-right: 0.55rem;
+  vertical-align: 0.08em;
 }
 
 /* A commented highlight gets a marker in the right margin, on the line where it
@@ -343,11 +414,21 @@
   /* lucide MessageSquare */
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z'/%3E%3C/svg%3E")
     center / contain no-repeat;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
-/* The highlight the toolbar is editing. */
-.markdown-body mark.highlight[data-active] {
+/* Where the reader is wide enough for margin notes (App.tsx, the reader's @4xl),
+   the comment card beside the text is the signal instead. Focus mode has no
+   margin, so the marker stays. */
+@container (min-width: 56rem) {
+  .markdown-body:not([data-focus]) mark.highlight[data-comment]::before {
+    display: none;
+  }
+}
+
+/* The highlight the toolbar is editing, or the one the keyboard is on. */
+.markdown-body mark.highlight:is([data-active], :focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }

@@ -6,9 +6,9 @@
 
 [![Pre-release](https://img.shields.io/github/v/release/Jaival/mdgloss?include_prereleases&label=pre-release&color=orange)](https://github.com/Jaival/mdgloss/releases/latest)
 
-A reader-first markdown app for Windows, macOS and the web. Open any markdown file or folder, then highlight, comment and bookmark as you read. Your markdown files are never changed: annotations live in a small `.mdgloss/` folder next to them, so they travel with the folder through git or Dropbox.
+A reader-first markdown app for Windows, macOS and the web. Open any markdown file or folder, then highlight and comment as you read. Your markdown files are never changed: annotations live in a small `.mdgloss/` folder next to them, so they travel with the folder through git or Dropbox.
 
-> **Status:** pre-alpha. A personal alpha is planned for 13 December 2026 and a public release for April 2027. The week-by-week plan is in [docs/SPEC.md](docs/SPEC.md).
+> **Status:** pre-alpha. A personal alpha is planned for the end of December 2026 and a public release for April 2027. The week-by-week plan is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Why
 
@@ -18,11 +18,13 @@ Markdown apps are built for writing. Reading someone else's docs, course notes o
 
 - Open a file or a folder, with a file tree
 - Highlights in several colours, with comments
-- Bookmarks for a file, a heading or a spot in the text, plus automatic last-read position
+- Automatic last-read position
 - Live reload when a file changes on disk; highlights re-anchor to the moved text
-- A source editor (CodeMirror) behind a toggle, if it fits before launch; files open in reading mode
+- An "Open in editor" button
 - Export all annotations as a markdown summary
 - Desktop apps for Windows and macOS, plus a web demo
+
+After launch: bookmarks (version 1.1) and a source editor (CodeMirror) behind a toggle.
 
 ## How annotations are stored
 

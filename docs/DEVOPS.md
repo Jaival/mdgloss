@@ -19,6 +19,7 @@ VS Code recommends the Tauri and rust-analyzer extensions (`.vscode/extensions.j
 bun install              # after every pull that touches bun.lock
 bun run tauri dev        # desktop app with hot reload (Vite on port 1420)
 bun run dev              # frontend only, in a browser (no file access)
+bun run dev:demo         # the web demo: sample documents in memory, saved to localStorage
 ```
 
 Checks, the same ones CI runs:
@@ -29,12 +30,15 @@ bun run lint             # ESLint
 bun run typecheck        # tsc --noEmit
 bun run test             # Vitest. Not "bun test", which runs Bun's own runner and skips Vitest
 bun run build            # tsc + vite build into dist/
+bun run test:e2e         # Playwright on the web demo in Chromium, WebKit and Firefox
 
 cd src-tauri
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+`test:e2e` builds the demo into `dist-demo/` and serves it on port 4173. The first time, install the browsers with `bunx playwright install chromium webkit firefox`. A failed test keeps a trace in `test-results/`; open it with `bunx playwright show-trace <trace.zip>`.
 
 `cargo` needs `dist/` to exist (`tauri::generate_context!` embeds the frontend at compile time), so run `bun run build` once before the Rust checks.
 
@@ -50,10 +54,11 @@ Tests that need a DOM put `// @vitest-environment happy-dom` at the top of the f
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `main` and every pull request. A new push to the same branch cancels the run still in progress.
 
-| Job                                     | Runner        | Steps                                                                                                                             |
-| --------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend (lint, typecheck, test, build) | ubuntu-latest | `bun install --frozen-lockfile`, format check, lint, typecheck, test, build                                                       |
-| Rust (fmt, clippy, test)                | ubuntu-latest | Installs WebKitGTK and the other Tauri Linux libraries, builds the frontend, then `cargo fmt`, `clippy -D warnings`, `cargo test` |
+| Job                                       | Runner        | Steps                                                                                                                             |
+| ----------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend (lint, typecheck, test, build)   | ubuntu-latest | `bun install --frozen-lockfile`, format check, lint, typecheck, test, build                                                       |
+| Browser tests (Chromium, WebKit, Firefox) | ubuntu-latest | Installs the three Playwright browsers with their Linux libraries, then `bun run test:e2e`. Uploads the traces when a test fails  |
+| Rust (fmt, clippy, test)                  | ubuntu-latest | Installs WebKitGTK and the other Tauri Linux libraries, builds the frontend, then `cargo fmt`, `clippy -D warnings`, `cargo test` |
 
 - `--frozen-lockfile` fails the job if `package.json` and `bun.lock` disagree. Commit `bun.lock` with every dependency change.
 - Clippy warnings are errors.
@@ -118,7 +123,7 @@ Only the updater secrets are set today; a release fails without them (setup in [
 
 ## Repository settings
 
-- **Branch protection:** none on `main` yet. Before others contribute, or before launch at the latest, require pull requests and both CI jobs to pass before merging.
+- **Branch protection:** none on `main` yet. Before others contribute, or before launch at the latest, require pull requests and all CI jobs to pass before merging.
 - **Default branch:** `main`. **Delete branch on merge:** on.
 - **License:** MIT.
 

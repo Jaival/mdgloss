@@ -1,5 +1,5 @@
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import { useMemo, useState, type ComponentProps } from "react";
+import { createContext, use, useMemo, useState, type ComponentProps } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import type { PlacedHighlight } from "../annotations/highlights";
 import { applyHighlights } from "./highlights";
@@ -17,9 +17,18 @@ interface MarkdownProps {
 
 const NO_HIGHLIGHTS: PlacedHighlight[] = [];
 
+type Handlers = Pick<MarkdownProps, "resolveImageSrc" | "onLinkClick">;
+
+const HandlersContext = createContext<Handlers>({
+  resolveImageSrc: (src) => src,
+  onLinkClick: () => {},
+});
+
 /**
  * Renders markdown as React elements (no innerHTML). Platform specifics such as
- * file URLs and opening links come in through props.
+ * file URLs and opening links come in through props, and reach the elements
+ * through a context: the document's DOM stays the same until its text or
+ * highlights change, so a mark can keep the focus and be measured later.
  */
 export function Markdown({
   source,
@@ -34,36 +43,48 @@ export function Markdown({
     [tree, source, highlights],
   );
 
-  return toJsxRuntime(marked, {
-    Fragment,
-    jsx,
-    jsxs,
-    components: {
-      img: ({ src, ...props }) => (
-        // key: a new src gets a fresh load instead of keeping the last one's failure.
-        <MarkdownImage key={String(src)} {...props} src={src} resolveSrc={resolveImageSrc} />
-      ),
-      a: ({ href, ...props }) => (
-        <a
-          {...props}
-          href={href}
-          onClick={(event) => {
-            event.preventDefault();
-            if (href) onLinkClick(href);
-          }}
-        />
-      ),
-    },
-  });
+  const rendered = useMemo(
+    () =>
+      toJsxRuntime(marked, {
+        Fragment,
+        jsx,
+        jsxs,
+        components: COMPONENTS,
+      }),
+    [marked],
+  );
+
+  return <HandlersContext value={{ resolveImageSrc, onLinkClick }}>{rendered}</HandlersContext>;
 }
 
-type ImageProps = ComponentProps<"img"> & { resolveSrc: (src: string) => string };
+// Kept outside the component: a new function here would be a new element type to
+// React, which replaces every link and image and the marks inside them.
+const COMPONENTS = {
+  // key: a new src gets a fresh load instead of keeping the last one's failure.
+  img: (props: ComponentProps<"img">) => <MarkdownImage key={String(props.src)} {...props} />,
+  a: MarkdownLink,
+};
+
+function MarkdownLink({ href, ...props }: ComponentProps<"a">) {
+  const { onLinkClick } = use(HandlersContext);
+  return (
+    <a
+      {...props}
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        if (href) onLinkClick(href);
+      }}
+    />
+  );
+}
 
 /** An image that turns into a visible placeholder when its file can't be loaded. */
-function MarkdownImage({ src, resolveSrc, ...props }: ImageProps) {
+function MarkdownImage({ src, ...props }: ComponentProps<"img">) {
+  const { resolveImageSrc } = use(HandlersContext);
   const [failed, setFailed] = useState(false);
   if (typeof src !== "string" || failed) return <MissingImage {...props} src={src} />;
-  return <img {...props} src={resolveSrc(src)} onError={() => setFailed(true)} />;
+  return <img {...props} src={resolveImageSrc(src)} onError={() => setFailed(true)} />;
 }
 
 /**

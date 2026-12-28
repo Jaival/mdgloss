@@ -59,6 +59,26 @@ export function parseAnnotations(json: string): AnnotationFile {
   return parsed;
 }
 
+const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+
+/** A highlight's date as its cards show it, like "24 Dec". */
+export const formatDate = (iso: string) => DATE.format(new Date(iso));
+
+/** Strips common inline/block markdown markers so excerpt previews read as plain prose. */
+export function stripMarkdown(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/~~(.*?)~~/g, "$1")
+    .replace(/(^|[\s([{"'])([*_])(?=\S)(.*?)(?<=\S)\2(?=[\s)\]}"'.,!?;:]|$)/g, "$1$3")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Writes an annotation file as readable, diff-friendly JSON. */
 export function serializeAnnotations(annotations: AnnotationFile): string {
   const unreadable = (annotations as Parsed)[UNREADABLE] ?? [];

@@ -32,7 +32,22 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 - `©` and `é` show as those letters, and `2 * 2 * 2` shows without backslashes.
 - The logo shows twice (the second one small). A missing image shows an "Image not found" box.
 - Links: **Back to the top** scrolls up. **The Tauri website** opens your browser. **Week 2 notes** opens that file in mdgloss. **The logo file** shows the file in File Explorer.
-- Switch the theme (light / dark / system) with the button at the top. With **System**, change Windows between Light and Dark (**Settings → Personalization → Colors**): the app follows.
+- The title bar is the app's own: it shows **mdgloss — lecture.md** on the left and minimise, maximise and close on the right.
+  - Drag it to move the window, drag it to the top or a side of the screen to snap, and double-click it to maximise and restore.
+  - Drag each edge and corner of the window to resize it.
+  - Try all three buttons. **Close** turns red under the mouse.
+  - The bar stays in **Focus mode** and in the **Classic** layout, where it is part of the header.
+- Open **Settings** from the bottom-left rail icon (or press `Ctrl+,`):
+  - Switch the theme (**System** / **Light** / **Sepia** / **Dark**). The title bar should match (white, warm paper or dark). With **System**, change Windows between Light and Dark (**Settings → Personalization → Colors**): the app and title bar follow.
+  - Scroll to the middle of a long file and set **Text size** to **Large**, then **Small**: the text you were reading stays at the top, and the comments stay next to their highlights. Go back to **Medium**.
+  - Try the three accents (**Cobalt**, **Signal Orange**, **Mono Ink**). In **Mono Ink**, links should stay underlined.
+  - Toggle **Layout** between **Gloss Rail** and **Classic** to confirm both render cleanly, then switch back to **Gloss Rail**.
+- In **Sepia**, the scrollbars are brown on paper, not white.
+- Close the `week2` folder on the left, click **Sections** and then **Files** on the left rail: the folder is still closed. Open it again.
+- Open a file and press `Page Down` before you click anything: the document scrolls.
+- Open the command palette (`Ctrl+K` or the search icon on the left rail) and check that shortcuts show `Ctrl` (`Ctrl+K`, `Ctrl+,`, `Ctrl+.`).
+- Try **Focus mode** (`Ctrl+.` or the rail icon): the right-edge highlight ticks should sit clear of the Windows scrollbar, and a click on one goes to its highlight. Scroll: the text fades out before it reaches the file name at the top. Press `Esc` or click **Exit** to leave.
+- Make the window as narrow as it goes: the sidebar closes and the text keeps its width. Click **Sections** on the left rail: the list opens over the text, and closes when you pick a heading. Make the window wide again: the sidebar is back.
 
 ## 4. Highlights
 
@@ -44,20 +59,22 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
    - Across two cells of the table.
    - A few words in the code block.
    - Triple-click a paragraph and highlight it.
-3. Click a highlight. Press `1`, `2`, `3`, `4` to change its colour. Press `Delete` to remove one. Press `Esc` to close the toolbar.
-4. Open `week2\notes.md` and highlight something there too.
-5. In File Explorer, the `mdgloss check ö` folder should now have a hidden `.mdgloss` folder (turn on **View → Show → Hidden items**). So should `week2`.
+3. Click a highlight. Press `1`, `2`, `3`, `4` to change its colour. Press `Delete` to remove one — a floating **Undo** bar should appear at the bottom; click **Undo** or press `Ctrl+Z` to restore it, then delete it again. Wait until the bar is gone and press `Ctrl+Z`: the highlight still comes back. Press `Esc` to close the toolbar.
+   - Without the mouse: press `Tab` until a highlight has an outline, press `Enter`, pick a colour with `1` to `4`. The outline is back on the highlight, and `Page Down` scrolls.
+4. Check the vertical **Gloss Spine** to the left of the text: each highlight appears as a coloured tick you can click to jump to it. Where two ticks nearly touch, click twice: the second click goes to the next highlight. Use the colour filter pills above the document title to filter by one colour. Scroll down: a **Clear filter** button with a dot in that colour is on the left rail. Click it to show all highlights again.
+5. Open `week2\notes.md` and highlight something there too.
+6. In File Explorer, the `mdgloss check ö` folder should now have a hidden `.mdgloss` folder (turn on **View → Show → Hidden items**). So should `week2`.
 
-## 5. Comments and notes
+## 5. Comments
 
 1. Click a highlight and press `C` (or the comment button). Type a comment and press `Ctrl+Enter`.
-2. The highlight gets a small comment mark in the right margin.
-3. Select new text and press `C` right away: you can comment, and it becomes a yellow highlight.
-4. Open the notes panel from the button at the top. It lists your highlights in order. Click one: the page scrolls to it. Use its menu to edit a comment and to delete a highlight.
+2. The comment appears in the right margin, with a line to its highlight (a small comment mark instead when the window is narrow). Point at the comment: its highlight is underlined. Point at the highlight: its comment is marked.
+3. Select new text and press `C` right away: you can comment, and it becomes a yellow highlight. The text stays marked while you type.
+4. Open the highlights list from the left rail (or press `N`; in Classic layout, use the button at the top). It lists your highlights in order. Click one: the page scrolls to it. Use its menu to edit a comment and to delete a highlight — if you delete one while the list is open (including in a narrow window), the **Undo** bar should stay visible above the list and restore it on click or `Ctrl+Z`.
 
 ## 6. Does it remember?
 
-1. Close mdgloss and start it again. Open the folder again. All highlights and comments are still there.
+1. Close mdgloss and start it again. Your chosen theme, text size, accent, and layout should still be active. Open the folder again: all highlights and comments are still there.
 2. Start mdgloss a second time from the Start menu, so two windows are open. Open `lecture.md` in both. Add a highlight in one, then a different one in the other. Both windows should end up showing both.
 
 ## 7. Changes from outside the app
@@ -65,7 +82,7 @@ This takes about 30 minutes. You don't need to know Markdown or code. Write down
 Open `lecture.md` in Notepad (right-click the file → **Open with → Notepad**), with mdgloss showing the same file.
 
 1. Add a new line of text near the top, above one of your highlights, and save. mdgloss should update by itself, and the highlight should stay on the same words.
-2. Change a word inside a highlighted bit and save. That highlight should move to a **"Text not found"** section at the bottom of the notes panel. Undo the change and save: it comes back.
+2. Change a word inside a highlighted bit and save. A **1 not found** pill should appear above the document; clicking it shows the highlight under **"Text not found"** in the margin (or at the bottom of the highlights list). Undo the change and save: it comes back.
 3. In File Explorer, add a new file `test.md` to the folder, rename it, then delete it. The list on the left should follow each step.
 
 ## 8. Last test (deletes your highlights)
@@ -73,7 +90,7 @@ Open `lecture.md` in Notepad (right-click the file → **Open with → Notepad**
 1. Close mdgloss. Delete the hidden `.mdgloss` folder inside `mdgloss check ö`.
 2. Make the folder read-only for you. Right-click the folder in File Explorer → **Copy as path**. Open PowerShell and run (paste the path between the quotes):
    `icacls "<paste path>" /deny "${env:USERNAME}:(WD,AD)"`
-3. Open mdgloss, open `lecture.md`, add a highlight. It should still work, and an icon at the top should say the highlights are stored in the app instead.
+3. Open mdgloss, open `lecture.md`, add a highlight. It should still work, and a notice above the document (or an icon at the top in Classic layout) should say the highlights are stored in the app instead.
 4. Undo the read-only: `icacls "<paste path>" /remove:d $env:USERNAME`
 5. Close mdgloss, start it again, open `lecture.md`, add another highlight. The icon should be gone and both highlights should be there.
 
