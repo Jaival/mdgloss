@@ -9,7 +9,7 @@ import {
 } from "react";
 import { FileText, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsNarrow } from "@/hooks/use-mobile";
 import { isSettingsShortcut, isTextEntry, isUndoShortcut } from "@/lib/keys";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -31,7 +31,7 @@ import {
   SidebarProvider,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { CommentPopover, type Anchor } from "./annotations/CommentPopover";
+import { CommentPopover } from "./annotations/CommentPopover";
 import { createHighlight, placeHighlights } from "./annotations/highlights";
 import { HighlightToolbar } from "./annotations/HighlightToolbar";
 import { NotesPanel } from "./annotations/NotesPanel";
@@ -82,8 +82,14 @@ interface Workspace {
 
 /** What the floating highlight toolbar or the comment popover is acting on. */
 type Target =
-  | { type: "selection"; selection: SourceSelection; anchor: Anchor }
-  | { type: "highlight"; id: string; anchor: Anchor };
+  | { type: "selection"; selection: SourceSelection; anchor: Range }
+  | {
+      type: "highlight";
+      id: string;
+      anchor: HTMLElement;
+      /** Opened with the keyboard, from the mark: the focus goes back there. */
+      keyboard?: boolean;
+    };
 
 interface OpenDocument {
   path: string;
@@ -110,14 +116,17 @@ function App({ platform }: { platform: Platform }) {
   const { mode, setMode } = useReaderMode();
   const focus = mode === "focus";
   const isRail = layout === "rail";
-  const isMobile = useIsMobile();
+  const isNarrow = useIsNarrow();
   const [railPane, setRailPane] = useState<RailPane>("files");
-  const [railSidebarOpen, setRailSidebarOpen] = useState(
-    () => typeof window === "undefined" || window.innerWidth >= 768,
-  );
+  const [railSidebarOpen, setRailSidebarOpen] = useState(true);
+  /** The narrow window's sidebar, a sheet over the text. Closed again whenever it can't show. */
+  const [railSheetOpen, setRailSheetOpen] = useState(false);
+  if (railSheetOpen && (!isNarrow || !isRail || focus)) setRailSheetOpen(false);
   const [colorFilter, setColorFilter] = useState<HighlightColor | "all">("all");
   const [marginTab, setMarginTab] = useState<"notes" | "orphans">("notes");
+  /** Kept until the next delete or until another file opens, so Ctrl/Cmd+Z outlives the bar. */
   const [lastDeleted, setLastDeleted] = useState<DeletedHighlight | null>(null);
+  const [undoBarShown, setUndoBarShown] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const appUpdate = useUpdate(platform.updates);
   const readerRef = useRef<HTMLDivElement>(null);
@@ -125,7 +134,7 @@ function App({ platform }: { platform: Platform }) {
   const [toolbar, setToolbar] = useState<Target | null>(null);
   const [commenting, setCommenting] = useState<Target | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
-  /** Where the focus goes when the notes sheet closes; back to where it was when null. */
+  /** Where the focus goes when the highlights sheet closes; back to where it was when null. */
   const focusAfterSheet = useRef<"popover" | "reader" | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** The open file's path once it was deleted or moved on disk; its last version stays shown. */
@@ -199,12 +208,20 @@ function App({ platform }: { platform: Platform }) {
     if (doc?.path) focusReader(readerRef.current);
   }, [doc?.path, mode]);
 
-  // Auto-dismiss the undo toast after a few seconds.
+  // The undo bar goes away on its own; the next delete starts its time again.
   useEffect(() => {
     if (!lastDeleted) return;
-    const timer = window.setTimeout(() => setLastDeleted(null), UNDO_TIMEOUT_MS);
+    const timer = window.setTimeout(() => setUndoBarShown(false), UNDO_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [lastDeleted]);
+
+  // The comment box takes the focus, and with it the browser's selection. Keep
+  // the text marked until the box closes. A browser without this API shows no mark.
+  useEffect(() => {
+    if (commenting?.type !== "selection" || !("highlights" in CSS)) return;
+    CSS.highlights.set("commenting", new window.Highlight(commenting.anchor));
+    return () => void CSS.highlights.delete("commenting");
+  }, [commenting]);
 
   // Live reload: show the open file again when it changes on disk. The reader
   // keeps its scroll position and highlights are re-anchored on the new text.
@@ -264,7 +281,7 @@ function App({ platform }: { platform: Platform }) {
     setColorFilter("all");
     setMarginTab("notes");
     setLastDeleted(null);
-    if (isMobile) setRailSidebarOpen(false);
+    setRailSheetOpen(false);
   }
 
   async function showSingleFile(path: string) {
@@ -366,15 +383,45 @@ function App({ platform }: { platform: Platform }) {
     );
   }
 
-  /** Opens the toolbar for a clicked highlight, or closes it on a click elsewhere. */
-  function onReaderClick(event: React.MouseEvent) {
-    if (!window.getSelection()?.isCollapsed) return;
-    const mark = (event.target as Element).closest("mark[data-highlight]");
-    const id = mark?.getAttribute("data-highlight");
-    setToolbar(mark && id && annotations.editable ? { type: "highlight", id, anchor: mark } : null);
+  /** The toolbar's target when an event is on a highlight that can be edited. */
+  function markTarget(event: React.SyntheticEvent, keyboard: boolean): Target | null {
+    const mark = (event.target as Element).closest<HTMLElement>("mark[data-highlight]");
+    const id = mark?.dataset.highlight;
+    return mark && id && annotations.editable
+      ? { type: "highlight", id, anchor: mark, keyboard }
+      : null;
   }
 
-  const closeToolbar = useCallback(() => setToolbar(null), []);
+  /** Opens the toolbar for a clicked highlight, or closes it on a click elsewhere. */
+  function onReaderClick(event: React.MouseEvent) {
+    // A screen reader's click has no mouse button behind it.
+    const keyboard = event.detail === 0;
+    if (!keyboard && !window.getSelection()?.isCollapsed) return;
+    const target = markTarget(event, keyboard);
+    setToolbar(target);
+    // The click put the focus on the mark, where Space opens the toolbar instead of scrolling.
+    if (target && !keyboard) focusReader(readerRef.current);
+  }
+
+  /** Enter and Space open the toolbar for the highlight that has the focus. */
+  function onReaderKeyDown(event: React.KeyboardEvent) {
+    if ((event.key !== "Enter" && event.key !== " ") || event.repeat) return;
+    if (!(event.target as Element).matches("mark[data-highlight]")) return;
+    event.preventDefault();
+    setToolbar(markTarget(event, true));
+  }
+
+  /** Gives the keyboard back after the toolbar or the comment box: to the highlight it came from, else to the document. */
+  const returnFocus = useCallback((target: Target | null) => {
+    if (target?.type === "highlight" && target.keyboard)
+      target.anchor.focus({ preventScroll: true });
+    else focusReader(readerRef.current);
+  }, []);
+
+  const closeToolbar = useCallback(() => {
+    returnFocus(toolbar);
+    setToolbar(null);
+  }, [toolbar, returnFocus]);
 
   const pickColor = useCallback(
     (color: HighlightColor) => {
@@ -387,9 +434,9 @@ function App({ platform }: { platform: Platform }) {
           highlights.map((h) => (h.id === toolbar.id ? { ...h, color, updated } : h)),
         );
       }
-      setToolbar(null);
+      closeToolbar();
     },
-    [toolbar, update],
+    [toolbar, closeToolbar, update],
   );
 
   const openComment = useCallback(() => {
@@ -423,6 +470,7 @@ function App({ platform }: { platform: Platform }) {
       const removed = annotations.highlights.find((h) => h.id === id);
       if (removed && docPath) {
         setLastDeleted({ docPath, highlight: removed });
+        setUndoBarShown(true);
       }
       update((highlights) => highlights.filter((h) => h.id !== id));
     },
@@ -444,12 +492,15 @@ function App({ platform }: { platform: Platform }) {
     if (toolbar?.type !== "highlight") return;
     removeHighlight(toolbar.id);
     setToolbar(null);
+    focusReader(readerRef.current);
   }, [toolbar, removeHighlight]);
 
   /** Scrolls the reader to a highlight and pulses it once. Returns its first mark. */
-  function goToHighlight(id: string): Element | undefined {
+  function goToHighlight(id: string): HTMLElement | undefined {
     const marks = [
-      ...(articleRef.current?.querySelectorAll(`mark[data-highlight="${CSS.escape(id)}"]`) ?? []),
+      ...(articleRef.current?.querySelectorAll<HTMLElement>(
+        `mark[data-highlight="${CSS.escape(id)}"]`,
+      ) ?? []),
     ];
     if (marks.length === 0) return undefined;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -506,7 +557,12 @@ function App({ platform }: { platform: Platform }) {
 
   const notesShown = doc !== null && notesOpen;
   const overlayOpen =
-    paletteOpen || notesShown || settingsOpen || toolbar !== null || commenting !== null;
+    paletteOpen ||
+    notesShown ||
+    settingsOpen ||
+    railSheetOpen ||
+    toolbar !== null ||
+    commenting !== null;
   const onFocusKey = useEffectEvent((event: KeyboardEvent) => {
     const action = focusKeyAction(
       {
@@ -555,13 +611,12 @@ function App({ platform }: { platform: Platform }) {
     return () => window.removeEventListener("keydown", onUndoKey);
   }, []);
 
+  const railPaneShown = isNarrow ? railSheetOpen : railSidebarOpen;
+  const showRailPane = isNarrow ? setRailSheetOpen : setRailSidebarOpen;
+
   function selectRailPane(pane: RailPane) {
-    if (railPane === pane && railSidebarOpen) {
-      setRailSidebarOpen(false);
-    } else {
-      setRailPane(pane);
-      setRailSidebarOpen(true);
-    }
+    showRailPane(railPane !== pane || !railPaneShown);
+    setRailPane(pane);
   }
 
   function handleColorFilterChange(next: HighlightColor | "all") {
@@ -571,7 +626,7 @@ function App({ platform }: { platform: Platform }) {
 
   function handleToggleOrphans() {
     // On narrow readers where the right margin is hidden (< 56rem / 896px),
-    // open the Notes sheet and reset the margin tab so the pill never sticks.
+    // open the highlights sheet and reset the margin tab so the pill never sticks.
     const marginVisible = (readerRef.current?.clientWidth ?? 0) >= 896;
     if (!marginVisible) {
       setMarginTab("notes");
@@ -637,7 +692,7 @@ function App({ platform }: { platform: Platform }) {
         )}
         {doc ? (
           // The margin shows when the reader is at least 56rem (~900px) wide;
-          // below that, and in focus mode, the notes sheet lists the comments
+          // below that, and in focus mode, the highlights sheet lists the comments
           // (DESIGN.md section 5).
           <div
             className={
@@ -672,6 +727,7 @@ function App({ platform }: { platform: Platform }) {
                 ref={articleRef}
                 onMouseUp={onReaderMouseUp}
                 onClick={onReaderClick}
+                onKeyDown={onReaderKeyDown}
               >
                 <Markdown
                   source={doc.content}
@@ -691,11 +747,16 @@ function App({ platform }: { platform: Platform }) {
                 highlights={listed}
                 article={articleRef}
                 activeId={activeId}
-                onSelect={(id, mark) => {
-                  if (annotations.editable) setToolbar({ type: "highlight", id, anchor: mark });
+                onSelect={(id, mark, keyboard) => {
+                  if (annotations.editable)
+                    setToolbar({ type: "highlight", id, anchor: mark, keyboard });
                 }}
                 onEditComment={(id, mark) => setCommenting({ type: "highlight", id, anchor: mark })}
-                onDelete={removeHighlight}
+                onDelete={(id) => {
+                  removeHighlight(id);
+                  // Its menu closes first and gives the focus to a button that is gone.
+                  window.setTimeout(() => focusReader(readerRef.current));
+                }}
               />
             )}
           </div>
@@ -754,7 +815,7 @@ function App({ platform }: { platform: Platform }) {
             focusAfterSheet.current = null;
           }}
         >
-          <SheetTitle className="sr-only">Notes</SheetTitle>
+          <SheetTitle className="sr-only">Highlights</SheetTitle>
           <NotesPanel
             highlights={listed}
             orphaned={placement.orphaned}
@@ -776,6 +837,7 @@ function App({ platform }: { platform: Platform }) {
           commented={Boolean(edited?.comment)}
           onComment={openComment}
           onDelete={toolbar.type === "highlight" ? deleteHighlight : undefined}
+          autoFocus={toolbar.type === "highlight" && toolbar.keyboard}
           onDismiss={closeToolbar}
         />
       )}
@@ -785,9 +847,21 @@ function App({ platform }: { platform: Platform }) {
           comment={edited?.comment ?? null}
           onSave={saveComment}
           onCancel={() => setCommenting(null)}
+          onReturnFocus={() => returnFocus(commenting)}
         />
       )}
-      {canUndo && <UndoToast onUndo={undoDelete} onDismiss={() => setLastDeleted(null)} />}
+      {canUndo && undoBarShown && (
+        <UndoToast
+          onUndo={() => {
+            undoDelete();
+            focusReader(readerRef.current);
+          }}
+          onDismiss={() => {
+            setUndoBarShown(false);
+            focusReader(readerRef.current);
+          }}
+        />
+      )}
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
@@ -834,6 +908,8 @@ function App({ platform }: { platform: Platform }) {
       numbered,
       hasDocument: doc !== null,
       scrollRoot: readerRef,
+      // The narrow window's sheet lies over the text it jumped to.
+      onJump: () => setRailSheetOpen(false),
       onOpenFolder: openFolder,
       onOpenFile: openFile,
     };
@@ -846,7 +922,7 @@ function App({ platform }: { platform: Platform }) {
             <>
               <IconRail
                 activePane={railPane}
-                sidebarOpen={railSidebarOpen}
+                sidebarOpen={railPaneShown}
                 onSelectPane={selectRailPane}
                 onOpenPalette={() => setPaletteOpen(true)}
                 hasDocument={doc !== null}
@@ -867,12 +943,12 @@ function App({ platform }: { platform: Platform }) {
                 updateVersion={appUpdate.ready?.version ?? null}
                 onInstallUpdate={() => run(appUpdate.install)}
               />
-              {!isMobile && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
-              {isMobile && (
-                <Sheet open={railSidebarOpen} onOpenChange={setRailSidebarOpen}>
+              {!isNarrow && railSidebarOpen && <RailSidebar {...railSidebarProps} />}
+              {isNarrow && (
+                <Sheet open={railSheetOpen} onOpenChange={setRailSheetOpen}>
                   <SheetContent
                     side="left"
-                    className="w-64 p-0"
+                    className="p-0 data-[side=left]:w-64"
                     aria-describedby={undefined}
                     onCloseAutoFocus={(event) => {
                       event.preventDefault();
@@ -880,7 +956,7 @@ function App({ platform }: { platform: Platform }) {
                     }}
                   >
                     <SheetTitle className="sr-only">Navigation</SheetTitle>
-                    <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0" />
+                    <RailSidebar {...railSidebarProps} className="h-full w-full border-r-0 pt-14" />
                   </SheetContent>
                 </Sheet>
               )}

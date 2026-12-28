@@ -206,12 +206,12 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 ```
 
 - **Zero top header bar, and nothing floating over the text.** Vertical space goes to the document; actions live on the rail. Only the undo bar appears over the page, for a few seconds.
-- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and Notes (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below Notes, so the filter can be seen and cleared at any scroll position.
-- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place; Files tab shows the workspace tree plus Folder/File actions in the footer.
+- **42px Left Icon Rail:** toggles Sections / Files sidebar panes (clicking the active pane collapses the sidebar), then Jump (the palette, `Ctrl/Cmd+K`), Focus mode, and the highlights list (`N`) with the number of highlights under its icon. Theme and Settings (`Ctrl/Cmd+,`) sit at the bottom. While a colour filter is on, a Clear filter button with a dot in the filter's color shows below it, so the filter can be seen and cleared at any scroll position.
+- **Theme-matched collapsible sidebar:** follows Light, Sepia, and Dark (never dark-only). Sections tab shows numbered `01`/`02`/`03` H2 headings synced with the prose and per-section highlight counts. A document that numbers its own H2s ("1. Setup") gets no numbers from us, in either place; Files tab shows the workspace tree plus Folder/File actions in the footer. Below 800px of window width the sidebar is closed and opens as a `Sheet` (256px) over the text; picking a file or a heading closes it. A wider window shows it again as it was.
 - **Live vertical Gloss Spine (24px):** shows a live viewport bracket in `--primary` and clickable proportional colored ticks (`--highlight-*-solid`) for every highlight in the document, dimming non-matching ticks when filtered. Every target is at least 24×24px and none overlap: ticks closer than that share one, and each click goes to the next highlight in it (`groupTicks` in `src/focus/reading.ts`).
-- **Document Masthead:** breadcrumb/filename, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline orphan pill switching the right margin between live glosses and orphaned annotations.
-- **Unboxed Leader-Line Marginalia (`●───│`):** points directly at the highlighted line with ≥24×24px dot hit targets and no card shadows.
-- **Undo bar (`Ctrl/Cmd+Z`):** appears briefly when deleting a highlight so comments are recoverable.
+- **Document Masthead:** breadcrumb/filename, reading time, and interactive highlight-color filter pills (`All`, Yellow, Green, Pink, Purple) that dim non-matching highlights across prose, spine, and margin, plus an inline "N not found" pill that switches the right margin to the "Text not found" list.
+- **Unboxed Leader-Line Marginalia (`───●───│`):** each comment has a 1px line in its highlight's color from the edge of the text, at the highlight's own line, to the comment. The line is straight when the two are level and bends when the comment was pushed down. It is at 40% until the comment or its highlight is linked (below). ≥24×24px dot hit targets and no card shadows.
+- **Undo bar (`Ctrl/Cmd+Z`):** appears for 8 seconds after a highlight is deleted. Only the bar goes away: `Ctrl/Cmd+Z` still brings the highlight and its comment back until the next delete or until another file opens.
 
 ### Title bar
 
@@ -233,10 +233,10 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 
 - Shell is `h-dvh overflow-hidden`; each pane scrolls on its own (`ScrollArea`).
 - Left sidebar: shadcn `Sidebar`, collapsible to icons. `Tabs` for Files / Outline (Bookmarks later), hidden when collapsed. Files holds the folder tree. Outline lists the open file's headings, indented by depth, with the number of highlights in each heading's section (up to the next heading) as a badge. The heading in view is marked (`isActive` plus a 2px `primary` inset bar); a click scrolls the reader to it. Heading extraction lives in `src/markdown/headings.ts` so the command palette can list the same headings.
-- Right margin (`src/margin/`): scrolls with the document. A comment card sits level with the first `mark` of its highlight; a highlight with no comment gets a dot in a narrow gutter at the margin's left edge instead. Cards (and dots) that would overlap are pushed down, 8px apart (2px for dots). The maths is `layoutMargin` in `src/margin/layout.ts`; `MarginNotes` measures the marks and boxes and re-lays them when the document changes and on any resize of the article, the margin or a card (window, sidebar, font or size, images, a card expanding).
-- Notes panel: the full list (with "Text not found") in a right-hand `Sheet` (320px), opened at any width by the header's notes button or the palette. Picking a card or "Edit comment" closes the sheet.
+- Right margin (`src/margin/`): scrolls with the document. A comment card sits level with the first `mark` of its highlight; a highlight with no comment gets a dot in a narrow gutter at the margin's left edge instead. Cards (and dots) that would overlap are pushed down, 8px apart (2px for dots), and always stack in document order. The maths is `layoutMargin` in `src/margin/layout.ts`; `MarginNotes` measures the marks and boxes and re-lays them when the document changes and on any resize of the article, the margin or a card (window, sidebar, font or size, images, a card expanding).
+- Highlights list: every highlight, with "Text not found" at the end, in a right-hand `Sheet` (320px), opened at any width by the header's list button, `N` or the palette. Picking a card or "Edit comment" closes the sheet.
 - Document column is centered with generous side padding (`px-8 py-12` desktop).
-- Below ~900px (56rem) of reader width, a container query on the reader, the margin is hidden and the notes `Sheet` is the way to the comments; commented highlights show the small comment marker inside the text column again. Below ~640px window width (web demo on phones), the sidebar also becomes a `Sheet`.
+- Below ~900px (56rem) of reader width, a container query on the reader, the margin is hidden and the highlights `Sheet` is the way to the comments; commented highlights show the small comment marker inside the text column again. Below ~640px window width (web demo on phones), the sidebar also becomes a `Sheet` (800px in the Gloss Rail layout).
 - Spacing follows Tailwind's 4px scale. Prefer `gap-*` on flex/grid over margins.
 
 ### Focus mode
@@ -249,7 +249,7 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 │              Document (68ch), centered             ▕   │
 │              highlights stay, no margin            ▕─  │
 │                                                    ▕   │
-│ (38% · 6 min left)                  (▭ 5 notes  N) ▕   │
+│ (38% · 6 min left)             (▭ 5 highlights  N) ▕   │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -259,9 +259,9 @@ Users can toggle between **New (Gloss Rail)** (`rail`) and **Classic** (`classic
 - Over the reader (`src/focus/FocusChrome.tsx`), all `rounded-full` pills with a border, translucent `popover` fill and backdrop blur:
   - Top left: the file name, which opens the palette. With a folder open, the palette is the only way to other files.
   - Bottom left: progress and time left ("38% · 6 min left", "100% · done" at the end), in `muted-foreground`. Time left is the words after the scroll position at 230 words per minute.
-  - Bottom right: "N notes", which opens the notes `Sheet`. `N` does the same, in both modes.
+  - Bottom right: "5 highlights", which opens the highlights `Sheet`. The `N` key does the same, in both modes.
   - Along the top: a 2px `primary` line as wide as the progress.
-  - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. Decorative (`aria-hidden`); the notes pill and palette reach the highlights by keyboard.
+  - On the right edge: a 4px `muted` track with a tick in the highlight's color per highlight, at its place in the document. Decorative (`aria-hidden`); `Tab`, the highlights pill and the palette reach the highlights by keyboard.
 - The maths (word count, progress, time left, tick places, the key rule) is in `src/focus/reading.ts` and `src/focus/keys.ts` with tests; `FocusChrome` only measures the reader on scroll and resize.
 - Highlighting and commenting are the same as in annotate mode: the toolbar and the comment popover.
 
@@ -297,19 +297,23 @@ Suggested mapping, so icons stay consistent:
 
 Use shadcn components before writing custom ones. Add with the CLI; don't copy from docs by hand.
 
-**Header.** Sidebar toggle, then a breadcrumb: the folders from the open folder's name down to the file's parent in `text-muted-foreground`, and the file name in `font-medium` (a single file shows only its parent folder; the full path is the `title`). On the right, before the update, notes, focus-mode (`BookOpen`), theme and settings buttons, two chips (`rounded-full bg-muted text-xs`): "N highlights" with `Highlighter`, and a muted "N not found" with `Unlink`, which opens the "Text not found" list in a `Popover`. Each chip shows only when its count is above zero.
+**Header.** Sidebar toggle, then a breadcrumb: the folders from the open folder's name down to the file's parent in `text-muted-foreground`, and the file name in `font-medium` (a single file shows only its parent folder; the full path is the `title`). On the right, before the update, highlights-list, focus-mode (`BookOpen`), theme and settings buttons, two chips (`rounded-full bg-muted text-xs`): "N highlights" with `Highlighter`, and a muted "N not found" with `Unlink`, which opens the "Text not found" list in a `Popover`. Each chip shows only when its count is above zero.
 
 **Floating highlight toolbar.** Appears above a text selection. `Popover`-styled container, four color swatches, a comment button, a bookmark button. Keyboard: `1`–`4` pick a color, `C` comments, `Esc` dismisses.
 
-**Comment card.** In the notes panel: a `Card` with the quoted snippet (`text-xs text-muted-foreground`, left border in the highlight's color), comment body, timestamp, overflow menu (edit/delete). Selecting it scrolls the document to the anchor and pulses the highlight once.
+**Comment card.** In the highlights list: a `Card` with the quoted snippet (`text-xs text-muted-foreground`, left border in the highlight's color), comment body, timestamp, overflow menu (edit/delete). Selecting it scrolls the document to the anchor and pulses the highlight once.
 
 **Margin card.** In the margin: no quote (the highlight is beside it), a 3px left border in the highlight's color, the comment clamped to 4 lines, the date, and the same overflow menu. A click expands or clamps the comment. The highlight being edited rings its card (or dot) in `primary`. A margin dot (`size-2`, the highlight's color) opens the highlight toolbar on its highlight.
 
-**Orphaned annotations.** Shown in their own collapsible section at the bottom of the notes panel with the `Unlink` icon and a `muted` background. Never shown as errors; the text just moved.
+**Linked highlight and comment.** Pointing at a highlight, or moving the focus to it, marks its comment (`muted` fill, full-strength leader line, a larger dot), and the other way round: the highlight gets a 2px underline in its solid color. `MarginNotes` sets it on the marks directly, so the document isn't rendered again on every hover.
+
+**Text being commented on.** While the comment box is open on a new selection, the text keeps a yellow wash (the color it gets when saved) through the CSS Custom Highlight API, `::highlight(commenting)`. The box takes the browser's own selection away.
+
+**Orphaned annotations.** Shown in their own collapsible section at the bottom of the highlights list with the `Unlink` icon and a `muted` background. Never shown as errors; the text just moved.
 
 **Mode switch.** Preview ↔ Edit is a two-option toggle in the toolbar. Edit mode (CodeMirror) uses the same background and mono font tokens so switching doesn't flash.
 
-**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Notes** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, toggle notes, "Enter focus mode" or "Leave focus mode", settings, theme with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. Each group shows 50 items at most. Bookmarks join when they exist.
+**Command palette.** `CommandDialog` on `Ctrl/Cmd+K` (`src/palette/`); the same keys close it. Groups in this order, empty groups hidden: **Headings** of the open file (indented by level), **Files** in the open folder (folder path on the right), **Highlights** (the comment, or the quote when there is none, with a color dot), **Commands** (open file, open folder, open the highlights list, "Enter focus mode" or "Leave focus mode", settings, theme with a check on the current one). Every word typed must appear in the label or its detail; matches at the start of the label rank first. Each group shows 50 items at most. Bookmarks join when they exist.
 
 **Empty states.** Short sentence plus one action, or two when the sentence offers a choice (primary first, the other `outline`). Example: "Nothing open." `[Open folder]` `[Open file]`.
 
@@ -323,7 +327,9 @@ Use shadcn components before writing custom ones. Add with the CLI; don't copy f
 - Use `tw-animate-css` utilities (included by the preset). Keep durations 120–200ms, ease-out.
 - Respect `prefers-reduced-motion`: no scroll pulse, instant panel open.
 - Focus rings come from `ring`/`outline-ring/50` (set in the preset's base layer). Never remove focus outlines.
-- The reader is where the keyboard rests. It takes focus when a file opens, on a mode switch, and after a jump (palette, Sections, spine, notes panel), so Page Down, Space and the arrows always scroll the document (`focusReader` in `src/focus/reader.ts`). It shows its focus ring only when reached with `Tab`.
+- The reader is where the keyboard rests. It takes focus when a file opens, on a mode switch, and after a jump (palette, Sections, spine, highlights list), after a comment is saved or cancelled and after a delete or an undo, so Page Down, Space and the arrows always scroll the document (`focusReader` in `src/focus/reader.ts`). It shows its focus ring only when reached with `Tab`.
+- Each highlight is one `Tab` stop, on its first `mark`. `Enter` or `Space` opens its toolbar and moves the focus there; when the toolbar or the comment box closes, the focus is back on the highlight.
+- Labels use three words: "highlights", "comments" (the text on a highlight) and "text not found" (a highlight whose text is gone). Not "notes", "glosses" or "orphans".
 - Everything reachable by keyboard. Shortcuts shown in tooltips (`Tooltip` + `<kbd>`).
 - No hover-only controls. Anything revealed on hover must also be reachable by focus.
 

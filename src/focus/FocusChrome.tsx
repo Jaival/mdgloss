@@ -136,13 +136,13 @@ export function FocusChrome({
           <button
             type="button"
             className={cn(BUTTON_PILL, "right-6 bottom-3")}
-            title="Notes"
-            aria-label={`${countLabel(highlights.length, "note", "notes")}: open the notes`}
+            title="Highlights list"
+            aria-label={`${countLabel(highlights.length, "highlight", "highlights")}: open the list`}
             aria-keyshortcuts="N"
             onClick={onOpenNotes}
           >
             <MessageSquare aria-hidden />
-            {countLabel(highlights.length, "note", "notes")}
+            {countLabel(highlights.length, "highlight", "highlights")}
             <Kbd>N</Kbd>
           </button>
           <div

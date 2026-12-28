@@ -52,18 +52,18 @@ const labels = (groups: ReturnType<typeof filterGroups>) =>
   groups.map((g) => [g.heading, g.items.map((i) => i.label)]);
 
 describe("buildGroups", () => {
-  it("groups headings, files, notes and commands in that order", () => {
+  it("groups headings, files, highlights and commands in that order", () => {
     const groups = buildGroups(input);
     expect(labels(groups)).toEqual([
       ["Headings", ["Why spacing works", "Scheduling"]],
       ["Files", ["04-spacing.md", "01-intro.md", "README.md"]],
-      ["Notes", ["Most loss happens early", "Track it"]],
+      ["Highlights", ["Most loss happens early", "Track it"]],
       [
         "Commands",
         [
           "Open file…",
           "Open folder…",
-          "Toggle notes",
+          "Open the highlights list",
           "Enter focus mode",
           "Settings",
           "Theme: System",
@@ -87,7 +87,7 @@ describe("buildGroups", () => {
 
   it("checks the current theme and drops document commands with no document", () => {
     const commands = buildGroups({ ...input, hasDocument: false })[3].items;
-    expect(commands.map((c) => c.label)).not.toContain("Toggle notes");
+    expect(commands.map((c) => c.label)).not.toContain("Open the highlights list");
     expect(commands.filter((c) => c.kind === "command" && c.checked).map((c) => c.label)).toEqual([
       "Theme: Dark",
     ]);
@@ -117,7 +117,7 @@ describe("filterGroups", () => {
 
   it("matches case-insensitively and in the detail", () => {
     expect(labels(filterGroups(groups, "LECTURES/OLD"))).toEqual([["Files", ["01-intro.md"]]]);
-    expect(labels(filterGroups(groups, "better"))).toEqual([["Notes", ["Track it"]]]);
+    expect(labels(filterGroups(groups, "better"))).toEqual([["Highlights", ["Track it"]]]);
   });
 
   it("ranks label starts before word starts before the middle of a word", () => {

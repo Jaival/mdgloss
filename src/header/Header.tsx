@@ -148,13 +148,13 @@ export function Header({
             <span
               className="flex shrink-0 items-center text-muted-foreground"
               tabIndex={0}
-              aria-label="Annotations kept in app storage"
+              aria-label="Highlights kept in app storage"
             >
               <HardDrive className="size-4" />
             </span>
           </TooltipTrigger>
           <TooltipContent className="max-w-64">
-            This file&apos;s folder can&apos;t be written, so its annotations are kept in the
+            This file&apos;s folder can&apos;t be written, so its highlights are kept in the
             app&apos;s own storage instead of a .mdgloss folder next to it.
           </TooltipContent>
         </Tooltip>
@@ -217,14 +217,14 @@ export function Header({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Toggle notes"
+              aria-label="Highlights list"
               aria-pressed={notesOpen}
               onClick={onToggleNotes}
             >
               <PanelRight />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Toggle notes</TooltipContent>
+          <TooltipContent>Highlights list</TooltipContent>
         </Tooltip>
       )}
       <Tooltip>
